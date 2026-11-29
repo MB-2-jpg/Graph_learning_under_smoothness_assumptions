@@ -37,19 +37,47 @@ def generate_nodes_type_3(numb_nodes: int, c: float, law: np.random.Generator) -
     return int(X)
 
 
-def gaussian_weights(signals_matrix: NDArray[np.float64], sigma: float) -> NDArray[np.float64]: 
+def compute_dist_vector(signals_matrix: NDArray[np.float64]) -> NDArray[np.float64]:
+
+    squared_norms = np.sum(signals_matrix**2, axis=1)
+
+    dist_matrix = squared_norms[:, None] + squared_norms[None, :] - 2.0 * (signals_matrix @ signals_matrix.T)
+
+    np.maximum(dist_matrix, 0.0, out=dist_matrix)
+
+    indices = np.triu_indices(signals_matrix.shape[0], k=1)
+
+    return dist_matrix[indices]
+
+
+def build_weights_matrix(weights_vector: NDArray[np.float64], numb_nodes: int) -> NDArray[np.float64]:
+
+    weights_matrix = np.zeros((numb_nodes, numb_nodes), dtype=np.float64)
+
+    indices = np.triu_indices(numb_nodes, k=1)
+
+    weights_matrix[indices] = weights_vector
+    weights_matrix = weights_matrix + weights_matrix.T
+
+    return weights_matrix
+
+
+def build_weights_vector(weights_matrix: NDArray[np.float64]) -> NDArray[np.float64]:
+
+    indices = np.triu_indices(weights_matrix.shape[0], k=1)
+
+    return weights_matrix[indices]
+
+
+def gaussian_weights(signals_matrix: NDArray[np.float64], sigma: float) -> NDArray[np.float64]:
     ce.error_sigma(sigma)
 
-    m = np.shape(signals_matrix)[0]
-    dist_matrix = np.zeros((m, m), dtype=np.float64)
+    m = signals_matrix.shape[0]
 
-    for i in range(m):
-        for j in range(m):
-            if i!=j:
-                dist = np.sum((signals_matrix[j, :] - signals_matrix[i, :])**2)
-                dist_matrix[i,j] = dist
+    dist_vector = compute_dist_vector(signals_matrix)
+    dist_matrix = build_weights_matrix(dist_vector, m)
 
-    weights_matrix = np.exp(-dist_matrix/(sigma**2))
+    weights_matrix = np.exp(-dist_matrix / 2*sigma**2)
     np.fill_diagonal(weights_matrix, 0)
 
     return weights_matrix
@@ -121,9 +149,33 @@ def normalized_laplacian(weights_matrix: NDArray[np.float64]) -> NDArray[np.floa
     return (weights_matrix / nrm) if nrm > 0 else weights_matrix.copy()
 
 
-def spectrum(weights_matrix: NDArray[np.float64]) -> tuple[NDArray[np.float64], NDArray[np.float64]]:
-    eigenvalues, eigenvectors = np.linalg.eigh(laplacian(weights_matrix))
+def spectrum(
+    weights_matrix: NDArray[np.float64],
+    numerical_threshold: float
+) -> tuple[NDArray[np.float64], NDArray[np.float64]]:
 
-    ce.error_eigenvalues(eigenvalues)
-    
+    eigenvalues, eigenvectors = np.linalg.eigh(
+        laplacian(weights_matrix)
+    )
+
+    ce.error_eigenvalues(eigenvalues, numerical_threshold)
+
     return np.clip(eigenvalues, 0.0, None), eigenvectors
+
+
+def multiply_S(
+    weights_vector: NDArray[np.float64],
+    i: NDArray[np.int64],
+    j: NDArray[np.int64],
+    numb_nodes: int
+) -> NDArray[np.float64]:
+
+    return (np.bincount(i, weights=weights_vector, minlength=numb_nodes)+ np.bincount(j, weights=weights_vector, minlength=numb_nodes)).astype(np.float64, copy=False)
+
+def multiply_S_transpose(
+    vector: NDArray[np.float64],
+    i: NDArray[np.int64],
+    j: NDArray[np.int64]
+) -> NDArray[np.float64]:
+
+    return vector[i] + vector[j]

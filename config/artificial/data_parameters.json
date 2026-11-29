@@ -40,5 +40,10 @@
         "seed": 42
     },
 
-    "numb_repetitions": 20
+    "numb_repetitions": 20,
+
+    "numerical_thresholds": {
+        "h_generative": 1e-12,
+        "eigenvalues": 1e-12
+    }
 }

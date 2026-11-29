@@ -32,27 +32,29 @@ def add_noise(
 def smooth_signals(
     weights_matrix: NDArray[np.float64],
     numb_signals: int,
-    filter_function: Callable[[NDArray[np.float64]], NDArray[np.float64]],
+    filter_function: Callable,
     law: np.random.Generator,
-    noise_level: float
+    noise_level: float,
+    numerical_threshold: float
 ) -> NDArray[np.float64]:
 
     ce.error_numb_signals(numb_signals)
     ce.error_generator(law)
 
-    normalized_weights_matrix = ic.normalized_laplacian(weights_matrix)
+    normalized_weights_matrix = ic.normalized_laplacian(
+        weights_matrix
+    )
 
-    eigenvalues, eigenvectors = ic.spectrum(normalized_weights_matrix)
+    eigenvalues, eigenvectors = ic.spectrum(
+        normalized_weights_matrix, numerical_threshold
+    )
 
     initial_signals = law.normal(
         size=(weights_matrix.shape[0], numb_signals)
     )
 
     clean_signals = fil.apply_filter(
-        initial_signals,
-        eigenvalues,
-        eigenvectors,
-        filter_function
+        initial_signals, eigenvalues, eigenvectors, filter_function
     )
 
     signals = add_noise(clean_signals, law, noise_level)

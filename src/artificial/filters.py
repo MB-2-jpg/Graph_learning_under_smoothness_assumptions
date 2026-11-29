@@ -11,12 +11,21 @@ def h_tikhonov(a: float) -> Callable[[NDArray[np.float64]], NDArray[np.float64]]
     return lambda lam: 1.0 / (1.0 + a * np.asarray(lam, dtype=np.float64))
 
 
-def h_generative() -> Callable[[NDArray[np.float64]], NDArray[np.float64]]:
-    def h(lam: NDArray[np.float64]) -> NDArray[np.float64]:
-        lam = np.asarray(lam, dtype=np.float64)
+def h_generative(
+    numerical_threshold: float
+) -> Callable[[NDArray[np.float64]], NDArray[np.float64]]:
+
+    ce.error_numerical_threshold(numerical_threshold)
+
+    def h(eigenvalues: NDArray[np.float64]) -> NDArray[np.float64]:
+
+        lam = np.asarray(eigenvalues, dtype=np.float64)
+
         out = np.zeros_like(lam)
-        pos = lam > 1e-12
-        out[pos] = 1.0 / np.sqrt(lam[pos])
+
+        pos = lam > numerical_threshold
+
+        out[pos] = 1 / np.sqrt(lam[pos])
 
         return out
 

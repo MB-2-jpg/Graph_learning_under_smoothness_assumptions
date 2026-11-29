@@ -1,0 +1,53 @@
+{
+    "dataset": "raw",
+
+    "grid_search": {
+        "baseline": {
+            "min_exponent": -2,
+            "max_exponent": 4,
+            "numb_values": 25
+        },
+        "kalofolias": {
+            "min_exponent": -4,
+            "max_exponent": 12,
+            "numb_values": 25
+        },
+        "dong": {
+            "min_exponent": -5,
+            "max_exponent": 5,
+            "numb_values": 25
+        }
+    },
+
+    "baseline_threshold_grid": {
+        "min_threshold": 0.0,
+        "max_threshold": 1.0,
+        "numb_values": 25
+    },
+
+    "optimization": {
+        "kalofolias": {
+            "alpha": 1.0,
+            "weight_init": 0.0,
+            "d_init": 0.0,
+            "gamma_ratio": 0.9,
+            "epsilon": 1e-4,
+            "i_max": 20000
+        },
+        "dong": {
+            "weight_init": 0.0,
+            "c_init": 0.0,
+            "gamma_ratio": 0.9,
+            "epsilon": 1e-4,
+            "i_max": 20000
+        }
+    },
+
+    "numerical_thresholds": {
+        "kalofolias": 1e-15,
+        "dong": 1e-15,
+        "f_measure": 1e-6,
+        "relative_error": 1e-12,
+        "rescale_weights_vector": 1e-12
+    }
+}

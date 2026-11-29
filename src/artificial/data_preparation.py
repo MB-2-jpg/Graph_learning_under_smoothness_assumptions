@@ -117,12 +117,14 @@ def prepare_data(parameters: dict, raw: bool = False) -> Path:
     graph_seed = graph_parameters["seed"]
     signal_seed = signal_parameters["seed"]
 
+    numerical_thresholds = parameters["numerical_thresholds"]
+
     filter_functions = {
         "tikhonov": fil.h_tikhonov(
             filter_parameters["tikhonov"]["a"]
         ),
 
-        "generative": fil.h_generative(),
+        "generative": fil.h_generative(numerical_thresholds["h_generative"]),
 
         "heat": fil.h_heat(
             filter_parameters["heat"]["a"]
@@ -217,7 +219,8 @@ def prepare_data(parameters: dict, raw: bool = False) -> Path:
                     numb_signals=numb_signals,
                     filter_function=filter_function,
                     law=law,
-                    noise_level=noise_level
+                    noise_level=noise_level,
+                    numerical_threshold=numerical_thresholds["eigenvalues"]
                 )
 
                 save_signals_matrix(
