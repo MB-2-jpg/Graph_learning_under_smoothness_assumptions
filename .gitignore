@@ -11,3 +11,6 @@ reports/*/*
 __pycache__/
 *.py[cod]
 .ipynb_checkpoints/
+
+# BDG2 source files (175 MB, over the GitHub limit): re-download them, then run src/real/build_bdg2_subset.py
+data/real/extension/bdg2/raw/
