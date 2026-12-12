@@ -158,6 +158,44 @@ def fbf_windows(Z, betas, gamma=0.0, eps=EPS, max_iter=MAX_ITER, check_every=10)
     return P, it + 1
 
 
+def fbf_windows_l1(Z, betas, gamma, eps=EPS, max_iter=MAX_ITER, check_every=10):
+    # Algorithm 1 with a second dual variable for the fused-l1 term (alpha = 1):
+    # sum_t [2 z_t'w_t - 1'log(S w_t) + beta_t ||w_t||^2] + gamma sum_t ||w_t - w_{t-1}||_1
+    T, E = Z.shape
+    m = nodes_of(Z[0])
+    i, j = np.triu_indices(m, k=1)
+    off = (m * np.arange(T))[:, None]
+    I, J = (i[None] + off).ravel(), (j[None] + off).ravel()
+    b2 = 2.0 * np.asarray(betas, float).reshape(T, 1)
+    St = lambda Dm: Dm[:, i] + Dm[:, j]
+    Sw = lambda Wm: (np.bincount(I, Wm.ravel(), T * m) + np.bincount(J, Wm.ravel(), T * m)).reshape(T, m)
+    Dw = lambda Wm: np.diff(Wm, axis=0)
+
+    def Dt(U):
+        out = np.zeros((T, E))
+        out[:-1] -= U
+        out[1:] += U
+        return out
+
+    g = 0.9 / (b2.max() + np.sqrt(2.0 * (m - 1) + 4.0))
+    W, Dv, U, Z2 = np.zeros((T, E)), np.zeros((T, m)), np.zeros((T - 1, E)), 2.0 * g * Z
+    for it in range(max_iter):
+        Y = W - g * (b2 * W + St(Dv) + Dt(U))
+        Yd, Yu = Dv + g * Sw(W), U + g * Dw(W)
+        P = np.maximum(0.0, Y - Z2)
+        Pd = (Yd - np.sqrt(Yd ** 2 + 4.0 * g)) / 2.0
+        Pu = np.clip(Yu, -gamma, gamma)
+        W_new = W - Y + P - g * (b2 * P + St(Pd) + Dt(Pu))
+        D_new = Dv - Yd + Pd + g * Sw(P)
+        U_new = U - Yu + Pu + g * Dw(P)
+        done = it > 1 and it % check_every == 0 and np.linalg.norm(W_new - W) <= eps * np.linalg.norm(W) \
+            and np.linalg.norm(D_new - Dv) <= eps * np.linalg.norm(Dv)
+        W, Dv, U = W_new, D_new, U_new
+        if done:
+            break
+    return P, it + 1
+
+
 def at_density(z, target=6.0, gamma=0.0, w0=None, lo=1e-6, hi=1e3, n_iter=22):
     # bisection on log(beta) with converged solves; density grows with beta
     def run(b, start=None):
@@ -223,3 +261,86 @@ def outage_rmse(M, Wm, P=None, eval_mask=None, val_hours=300, seed=7):
 def profile_rmse(M, P=None):
     P = profile(M) if P is None else P
     return float(np.sqrt(np.mean((M.X - P[:, M.how])[:, M.is_test] ** 2)))
+
+
+def load_metr_la(seed_split=4):
+    # METR-LA (DCRNN): 207 loop detectors, 5-min speeds, Mar-Jun 2012; weekdays only.
+    # 0 = missing; network-wide outages dropped, short gaps interpolated, the rest filled by the time-of-day median.
+    import h5py
+    d = EXT / "metr_la"
+    with h5py.File(d / "metr-la.h5", "r") as f:
+        X = f["df/block0_values"][:].T.astype(float)
+        t = pd.to_datetime(f["df/axis1"][:])
+        ids = [c.decode() for c in f["df/block0_items"][:]]
+    X[X == 0] = np.nan
+    keep = np.isnan(X).mean(0) <= 0.5
+    day = np.asarray((t.normalize() - t.normalize()[0]).days)
+    tod = np.asarray(t.hour * 12 + t.minute // 5)
+    wd = np.asarray(t.dayofweek < 5) & keep
+    days = np.unique(day[wd])
+    role = np.arange(days.size) % seed_split
+    train = wd & np.isin(day, days[role <= 1])
+    val = wd & np.isin(day, days[role == 2])
+    test = wd & np.isin(day, days[role == 3])
+    X = pd.DataFrame(X.T).interpolate(limit=12, limit_area="inside").to_numpy().T
+    prof = np.stack([np.nanmedian(X[:, train & (tod == k)], 1) for k in range(288)], 1)
+    X = np.where(np.isnan(X), prof[:, tod], X)
+    mu, sd = X[:, train].mean(1, keepdims=True), X[:, train].std(1, keepdims=True)
+    Xs = (X - mu) / sd
+    R = Xs - ((prof - mu) / sd)[:, tod]
+    idx = {s: k for k, s in enumerate(ids)}
+    m = len(ids)
+    Dm = np.full((m, m), np.inf)
+    for a, b, c in pd.read_csv(d / "distances_la_2012.csv").itertuples(index=False):
+        if str(a) in idx and str(b) in idx:
+            Dm[idx[str(a)], idx[str(b)]] = c
+    A = np.exp(-(Dm / Dm[np.isfinite(Dm)].std()) ** 2)
+    A[A < 0.1] = 0.0
+    np.fill_diagonal(A, 0.0)
+    A = np.maximum(A, A.T)
+    return dict(X=Xs, R=R, tod=tod, day=day, train=train, val=val, test=test, ids=np.array(ids), road=A)
+
+
+def weekly_windows(M, seed=0):
+    # one window per ISO week; per week one validation day and one test day held out
+    rng = np.random.default_rng(seed)
+    held = np.array([rng.choice(7, 2, replace=False) for _ in range(52)])
+    dow = np.arange(M.X.shape[1]) // 24 % 7
+    val = np.isin(M.week * 7 + dow, np.arange(52) * 7 + held[:, 0])
+    te = np.isin(M.week * 7 + dow, np.arange(52) * 7 + held[:, 1])
+    fit = ~(val | te)
+    P = np.stack([M.X[:, fit & (M.how == h)].mean(1) for h in range(168)], 1)
+    Z = np.stack([zvec(M.X[:, fit & (M.week == t)]) for t in range(52)])
+    return dict(R=M.X - P[:, M.how], Z=Z, val=val, te=te, fit=fit, win=M.week)
+
+
+def metr_windows(L, hours=2):
+    # one window per block of `hours` hours of the weekday, pooled over the fit days
+    w = L["tod"] // (12 * hours)
+    held = L["val"] | L["test"]
+    return dict(R=L["R"][:, held], win=w[held], val=L["val"][held], te=L["test"][held], road=gl.W_to_vec(L["road"]),
+                Z=np.stack([zvec(L["X"][:, L["train"] & (w == b)]) for b in range(24 // hours)]))
+
+
+def window_scores(S, Ws, lams=(0.01, 0.1, 0.3, 1.0)):
+    # outage RMSE on the held-out hours of each window with that window's graph; lambda chosen on validation
+    T = len(S["Z"])
+
+    def mse(mask):
+        out = np.zeros((len(lams), T))
+        for t in range(T):
+            Wm = W_of(Ws[min(t, len(Ws) - 1)])
+            Wn = Wm / max(Wm.sum(1).mean(), 1e-12)
+            d = Wn.sum(1)
+            Rt = S["R"][:, mask & (S["win"] == t)]
+            for k, lam in enumerate(lams):
+                out[k, t] = np.mean(((Wn @ Rt) / (lam + d)[:, None] - Rt) ** 2)
+        return out
+
+    ev, et = mse(S["val"]), mse(S["te"])
+    k = ev.mean(1).argmin()
+    out = dict(val=float(np.sqrt(ev[k].mean())), test=float(np.sqrt(et[k].mean())), test_windows=et[k],
+               density=np.array([density(w) for w in Ws]))
+    if "road" in S:
+        out["F_road"] = np.array([mt.f_measure(w, S["road"]) for w in Ws])
+    return out
