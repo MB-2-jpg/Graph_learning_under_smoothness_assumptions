@@ -111,6 +111,53 @@ def fbf_steps(z, beta, w, d, K):
     return w, d, p
 
 
+def fbf_windows(Z, betas, gamma=0.0, eps=EPS, max_iter=MAX_ITER, check_every=10):
+    # Algorithm 1 on all windows at once (alpha = 1):
+    # sum_t [2 z_t'w_t - 1'log(S w_t) + beta_t ||w_t||^2] + gamma sum_t ||w_t - w_{t-1}||^2
+    T, E = Z.shape
+    m = nodes_of(Z[0])
+    i, j = np.triu_indices(m, k=1)
+    off = (m * np.arange(T))[:, None]
+    I, J = (i[None] + off).ravel(), (j[None] + off).ravel()
+    b2 = 2.0 * np.asarray(betas, float).reshape(T, 1)
+
+    def grad(W):
+        out = b2 * W
+        if gamma and T > 1:
+            dW = np.diff(W, axis=0)
+            dW *= 2.0 * gamma
+            out[:-1] -= dW
+            out[1:] += dW
+        return out
+
+    St = lambda Dm: Dm[:, i] + Dm[:, j]
+    Sw = lambda Wm: (np.bincount(I, Wm.ravel(), T * m) + np.bincount(J, Wm.ravel(), T * m)).reshape(T, m)
+    if gamma and T > 1:
+        g = 0.9 / (b2.max() + 8.0 * gamma + np.sqrt(2.0 * (m - 1)))
+    else:
+        g = 0.9 / (b2 + np.sqrt(2.0 * (m - 1)))     # independent windows: one step per window
+    W, Dv, Z2 = np.zeros((T, E)), np.zeros((T, m)), 2.0 * g * Z
+    for it in range(max_iter):
+        A = grad(W)
+        A += St(Dv)
+        Yb = Dv + g * Sw(W)
+        P = W - g * A
+        P -= Z2
+        np.maximum(P, 0.0, out=P)
+        Pb = (Yb - np.sqrt(Yb ** 2 + 4.0 * g)) / 2.0
+        Dl = W - P
+        A = grad(Dl)
+        A += St(Dv - Pb)
+        A *= g
+        A += P                                  # W - Y + Q, with Y and Q linear in (W, P)
+        D_new = Pb - g * Sw(Dl)
+        if it > 1 and it % check_every == 0 and np.linalg.norm(A - W) <= eps * np.linalg.norm(W) \
+                and np.linalg.norm(D_new - Dv) <= eps * np.linalg.norm(Dv):
+            break
+        W, Dv = A, D_new
+    return P, it + 1
+
+
 def at_density(z, target=6.0, gamma=0.0, w0=None, lo=1e-6, hi=1e3, n_iter=22):
     # bisection on log(beta) with converged solves; density grows with beta
     def run(b, start=None):
