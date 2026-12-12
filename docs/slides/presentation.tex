@@ -1,0 +1,359 @@
+% Compile with: latexmk -xelatex presentation.tex
+% To get the speaker-notes version, uncomment the \setbeameroption line below.
+\documentclass[10pt,aspectratio=169]{beamer}
+\usetheme[progressbar=frametitle,numbering=fraction,block=fill]{metropolis}
+%\setbeameroption{show notes on second screen=right}
+
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{tikz}
+\usepackage{qrcode}
+\usetikzlibrary{arrows.meta,positioning,calc,shapes.geometric}
+
+% Link shown on the final slide (QR code + clickable text)
+\edef\urlRepo{\detokenize{https://github.com/MB-2-jpg/Graph_learning_under_smoothness_assumptions/tree/smart-meters-prior-online-anomalies}}
+
+\definecolor{accent}{HTML}{C0392B}
+\definecolor{good}{HTML}{1E8449}
+\definecolor{bad}{HTML}{B03A2E}
+\definecolor{paperpart}{HTML}{23373B}
+\setbeamercolor{alerted text}{fg=accent}
+\setbeamercolor{progress bar}{fg=accent}
+
+% Outline progress: 5 dots at the right of every frame title, filled up to the
+% current part (1-3 the paper, 4-5 our project). Set it with \outlinepart{k}
+% between frames; 0 hides the dots.
+\newcounter{outlinepart}
+\newcommand{\outlinepart}[1]{\setcounter{outlinepart}{#1}}
+\newcommand{\outlinedots}{%
+  \ifnum\value{outlinepart}>0
+    \begin{tikzpicture}[baseline=-0.65ex]
+      \foreach \k/\x/\c in {1/0/white,2/0.34/white,3/0.68/white,4/1.17/accent!70!white,5/1.51/accent!70!white}{
+        \ifnum\k>\value{outlinepart}
+          \draw[\c!55!paperpart,line width=0.7pt] (\x,0) circle (2.6pt);
+        \else
+          \fill[\c] (\x,0) circle (3.2pt);
+        \fi
+      }
+    \end{tikzpicture}%
+  \fi}
+\makeatletter
+\setbeamertemplate{frametitle}{%
+  \nointerlineskip%
+  \begin{beamercolorbox}[wd=\paperwidth,sep=0pt,
+      leftskip=\metropolis@frametitle@padding,
+      rightskip=\metropolis@frametitle@padding]{frametitle}%
+  \metropolis@frametitlestrut@start%
+  \insertframetitle\hfill\outlinedots%
+  \nolinebreak%
+  \metropolis@frametitlestrut@end%
+  \end{beamercolorbox}%
+}
+\makeatother
+
+\newcommand{\pro}{{\color{good}\textbf{+}}\ }
+\newcommand{\limit}[1]{{\color{bad}$\boldsymbol{\times}$\ #1}}
+\newcommand{\con}{{\color{bad}\textbf{--}}\ }
+
+\title{Graph Learning Under Smoothness Assumptions}
+\subtitle{V.~Kalofolias, \emph{How to learn a graph from smooth signals} --- AISTATS 2016}
+\author{Erwan Azouaou \quad Mohamed Boudouh}
+\institute{MVA}
+\date{December 2026}
+
+\begin{document}
+
+\maketitle
+\note{Le sujet en une phrase : apprendre un graphe à partir de signaux supposés lisses sur ce graphe, puis l'adapter aux séries temporelles. (~15 s)}
+
+% ---------------------------------------------------------------
+\begin{frame}{Outline}
+  \centering
+  \begin{tikzpicture}[
+      num/.style={circle,text=white,font=\small\bfseries,minimum size=0.62cm,inner sep=0pt},
+      itm/.style={anchor=west,font=\large},
+    ]
+    \foreach \k/\y/\c/\txt in {1/0/paperpart/Context,
+                               2/-0.9/paperpart/Model and algorithm,
+                               3/-1.8/paperpart/Reproduction of the experiments,
+                               4/-3.0/accent/Time series: priors{,} online updates{,} time-varying smoothness,
+                               5/-3.9/accent/Joint segmentation and anomaly detection}{
+      \node[num,fill=\c] at (0,\y) {\k};
+      \node[itm,text=\c] at (0.5,\y) {\txt};
+    }
+  \end{tikzpicture}
+\end{frame}
+\note{Trois parties sur le papier, deux sur nos extensions aux séries temporelles. (~10 s)}
+
+% ---------------------------------------------------------------
+\outlinepart{1}
+\begin{frame}{The task: a graph on which the signals are smooth}
+  \begin{columns}[T]
+    \begin{column}{0.52\textwidth}
+      \textbf{Input.} $m$ nodes, $n$ signals $X\in\mathbb R^{m\times n}$ (pixels, sensors, meters).\\
+      \textbf{Output.} Weights $W\ge0$ such that connected nodes carry similar signals:
+      \[
+        \operatorname{tr}(X^\top LX)=\tfrac12\sum_{ij}W_{ij}\lVert x_i-x_j\rVert^2=\tfrac12\lVert W\circ Z\rVert_{1,1}
+      \]
+      \small The graph only sees the pairwise distances $Z$.
+    \end{column}
+    \begin{column}{0.44\textwidth}
+      \textbf{Why}
+      \begin{itemize}\small\setlength\itemsep{1pt}
+        \item no graph is given for most data
+        \item a graph is the input of clustering, label propagation, restoration, anomaly detection
+        \item $k$-NN and kernels fix the structure by hand; here it is \alert{optimised}
+      \end{itemize}
+      \textbf{Baselines:} Dong et al.\ (2016), Gaussian kernel, $k$-NN.
+    \end{column}
+  \end{columns}
+\end{frame}
+\note{La lissité s'écrit avec le laplacien, et se réécrit comme un produit entre les poids et les distances deux à deux. C'est l'observation clé : on apprend le graphe à partir de Z seulement. (~40 s)}
+
+% ---------------------------------------------------------------
+\outlinepart{2}
+\begin{frame}{Model (12) and Algorithm 1}
+  \[
+    \min_{w\ge0}\;2z^\top w-\alpha\,\mathbf 1^\top\log(Sw)+\beta\lVert w\rVert^2\qquad(w:\ \text{upper triangle of }W,\ Sw:\ \text{degrees})
+  \]
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \begin{itemize}\small\setlength\itemsep{1pt}
+        \item log barrier: every degree $>0$, \alert{no isolated node}
+        \item $\beta$ sets the sparsity; $\alpha$ only rescales (Prop.~2), so $\alpha=1$, $z/\operatorname{mean}z$
+        \item \textbf{Algorithm 1}, forward--backward--forward primal--dual: prox of $2z^\top w+\iota_{w\ge0}$ is $\max(0,\cdot)$, prox of the log conjugate in closed form, step $<1/(2\beta+\sqrt{2(m-1)})$, $O(m^2)$ per iteration
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \begin{block}{Bayesian reading}
+        \small $p(X\mid W)\propto e^{-\theta\operatorname{tr}(X^\top LX)}$: the data term is the likelihood, log barrier $+\lVert w\rVert^2$ a prior on $W$.\\[3pt]
+        Every extension that follows = new inputs $(z,\beta)$, an extra term, or stacked windows: \alert{same solver}.
+      \end{block}
+    \end{column}
+  \end{columns}
+\end{frame}
+\note{Trois termes : la lissité, une barrière log sur les degrés qui interdit les nœuds isolés, et une régularisation qui règle la densité. L'algorithme est un forward-backward-forward primal-dual, tous les proximaux sont explicites. La lecture bayésienne est le fil conducteur de nos extensions. (~1 min)}
+
+% ---------------------------------------------------------------
+\outlinepart{3}
+\begin{frame}{Reproduction: the claims hold, with caveats}
+  \begin{columns}[T]
+    \begin{column}{0.5\textwidth}
+      \textbf{Artificial graphs} (§6.1): 4 graphs $\times$ 3 filters $\times$ 20 draws, $m=100$
+      \begin{itemize}\small\setlength\itemsep{1pt}
+        \item same winner as Table 2 in \alert{48/60} cells
+        \item edge F (Tikhonov), model 12 / Dong / kernel:\\ geometric 0.93 / 0.92 / 0.77, Erd\H{o}s--R\'enyi 0.94 / 0.86 / 0.51, Barab\'asi--Albert 0.85 / 0.70 / 0.38
+      \end{itemize}
+      \textbf{Real graphs} (§6.2): USPS, MNIST 1 vs 2, COIL-20
+      \begin{itemize}\small\setlength\itemsep{1pt}
+        \item USPS best clustering error 0.18 vs 0.23 (paper 0.24 / 0.25)
+        \item isolated nodes at 6 edges/node: \alert{0 vs 101} (COIL-20: 0 vs 77)
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.46\textwidth}
+      \textbf{Critical reading}
+      \begin{itemize}\small
+        \item[\pro] no isolated node at any density, one parameter for sparsity
+        \item[\pro] best degree recovery, the main gain over Dong et al.
+        \item[\con] MNIST: Dong has the lower miss rate (0.008 vs 0.031), but leaves up to 43\% of nodes unclassifiable
+        \item[\con] no rule for $\beta$: tuned on a grid or to a target density
+        \item[\con] our Python solver: 883 iterations, 21 s at $m=1001$ (paper: 218, 5 s)
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+\note{Sur les graphes artificiels on retrouve le même gagnant que le tableau 2 dans 48 cases sur 60. Sur données réelles, l'absence de nœuds isolés est l'avantage le plus net. Côté critique : Dong gagne en taux d'erreur sur MNIST, mais au prix de nœuds non classables, et le choix de beta reste manuel. (~1 min)}
+
+% ---------------------------------------------------------------
+\section{Our project}
+\outlinepart{4}
+\begin{frame}{Time series: three datasets, three reasons}
+  \centering\small
+  \renewcommand{\arraystretch}{1.2}
+  \begin{tabular}{>{\raggedright\arraybackslash}m{0.16\textwidth}
+                  >{\raggedright\arraybackslash}m{0.26\textwidth}
+                  >{\raggedright\arraybackslash}m{0.48\textwidth}}
+    \toprule
+    data & nodes / signals & why \\
+    \midrule
+    \textbf{GoiEner} & 100 shops, hourly load, 2021 & real series, unknown graph, strong daily and weekly cycles \\
+    \textbf{BDG2} & 100 buildings, 5 sites, hourly, 2017 & metadata (site, use, coordinates) as a prior and partial labels \\
+    \textbf{METR-LA} & 207 road sensors, 5-min speeds, 2012 & structure changes with the hour; \alert{road graph as reference} \\
+    \textbf{synthetic} & 60--100 nodes, drifting graphs & ground truth for smoothness changes and change points \\
+    \bottomrule
+  \end{tabular}
+
+  \vspace{0.6em}
+  One node per meter, one signal per hour. Scores: outage error (each node rebuilt from its neighbours, held-out weeks or days),
+  edge F vs the road graph or the true graph.
+\end{frame}
+\note{Chaque jeu de données répond à un besoin : GoiEner pour des vraies séries sans graphe connu, BDG2 pour avoir des métadonnées utilisables comme a priori, METR-LA pour un graphe de référence, le réseau routier, et des données synthétiques pour la vérité terrain. (~35 s)}
+
+% ---------------------------------------------------------------
+\begin{frame}{Priors on the graph and online updates}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \textbf{Prior = new inputs}
+      \begin{itemize}\small\setlength\itemsep{1pt}
+        \item known distances: $z\leftarrow(1-\gamma)z+\gamma z^p$
+        \item known graph: $\gamma\lVert w-w^p\rVert^2\ \equiv\ (z-\gamma w^p,\ \beta+\gamma)$
+      \end{itemize}
+      \small With 1--4 weeks of data, last months' graph cuts the error by \alert{8--13\%} (BDG2), 2\% (GoiEner); metadata only 2--3\%.
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \textbf{Online}: $\bar z_t=\lambda\bar z_{t-1}+(1-\lambda)\zeta_t$, prior $\gamma\lVert w-w_{t-1}\rVert^2$, strongly convex:
+      \[
+        \lVert w^\star_t-w^\star_{t-1}\rVert\le\frac{\lVert\tilde z_t-\tilde z_{t-1}\rVert}{\beta+\gamma}
+      \]
+      \begin{itemize}\small\setlength\itemsep{1pt}
+        \item 100 warm-started iterations per day: within 4--9\% of the batch graph, \alert{10 ms vs 230--440 ms}
+        \item measured steps $<9\%$ of the bound
+        \item updated graph beats a fixed one (next-day error 0.67 vs 0.76)
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+\note{Un a priori sur le graphe ne change pas l'algorithme, seulement ses entrées. L'a priori le plus utile est le passé, pas les métadonnées. En ligne, la borne de forte convexité garantit que la solution bouge peu d'un jour à l'autre, d'où le warm start : même qualité pour un coût 20 à 40 fois plus faible. (~1 min)}
+
+% ---------------------------------------------------------------
+\begin{frame}{Time-varying smoothness: $\beta_t$ from a prior}
+  \begin{columns}[c]
+    \begin{column}{0.47\textwidth}
+      \small
+      \[
+        \sum_t\big[2z_t^\top w_t-\mathbf 1^\top\log(Sw_t)+\beta_t\lVert w_t\rVert^2\big]+\gamma\sum_t\lVert w_t-w_{t-1}\rVert^2
+      \]
+      Smoothness $\theta_t$ and $w=u/\theta_t$ give $\beta_t=\beta/\theta_t^2$: smooth period, small $\beta_t$, sparse graph.\\
+      Prior $r_t=\pm1$: $\log\beta_t=\log\beta_0+\kappa(r_t-\bar r)$.
+    \end{column}
+    \begin{column}{0.5\textwidth}
+      \small
+      \begin{itemize}\setlength\itemsep{1pt}
+        \item[\pro] synthetic: F 0.763 $\to$ \alert{0.774}, the per-window oracle; 0.777 with coupling
+        \item[\pro] 30\% wrong labels: $\kappa$ shrinks, no loss
+        \item[\con] meters, roads: no gain at equal sparsity; the best $\beta$ is the \alert{same} in rough and ordinary weeks
+        \item[\con] calendar priors partly wrong (campus terms, rush hours)
+      \end{itemize}
+    \end{column}
+  \end{columns}
+  \centering
+  \includegraphics[width=0.92\textwidth]{fig/tv_beta_synthetic.png}
+\end{frame}
+\note{Le lien entre lissité et beta vient d'un simple changement d'échelle. Sur données synthétiques, où la lissité change par le bruit sur une structure fixe, l'a priori retrouve l'optimum fenêtre par fenêtre. Sur nos données réelles non : les périodes « rugueuses » changent la structure elle-même. Le premier essai montrait un faux gain, dû à une densité plus forte ; à densité égale il disparaît. (~1 min 10)}
+
+% ---------------------------------------------------------------
+\begin{frame}{What actually helps on real series}
+  \centering\small
+  \renewcommand{\arraystretch}{1.15}
+  \begin{tabular}{lccc}
+    \toprule
+    held-out error & GoiEner & BDG2 & METR-LA \\
+    \midrule
+    one static graph & 0.656 & 0.508 & 0.553 \\
+    one graph per window & 0.621 & 0.425 & 0.560 \\
+    $+\ \ell_2$ coupling in time & \alert{0.618} & \alert{0.422} & \alert{0.540} \\
+    $+\ \ell_1$ coupling in time & 0.622 & 0.424 & 0.542 \\
+    \bottomrule
+  \end{tabular}
+
+  \vspace{0.6em}
+  \begin{itemize}\small\setlength\itemsep{1pt}
+    \item[\pro] per-window graphs: $-5\%$ (shops), $-16\%$ (campuses); coupling adds 0.5--4\%
+    \item[\con] time-varying $\beta$ or a confidence on $Z$: no gain at equal sparsity on real data
+    \item[\con] averaging segment graphs is never better than one graph on $\sum_s z^{(s)}$, and isolates up to 14 nodes
+  \end{itemize}
+\end{frame}
+\note{Le message critique : ce qui aide vraiment sur les séries réelles, c'est de laisser le graphe varier et de lisser cette variation dans le temps, pas de faire varier la régularisation. Sur METR-LA, des fenêtres d'une heure ont trop peu de données et le graphe statique fait mieux que les fenêtres indépendantes, d'où l'intérêt du couplage. (~45 s)}
+
+% ---------------------------------------------------------------
+\outlinepart{5}
+\begin{frame}{Joint segmentation: an $\ell_1$ prior on the variation}
+  \begin{columns}[c]
+    \begin{column}{0.47\textwidth}
+      \small
+      \[
+        \ldots+\gamma\sum_t\lVert w_t-w_{t-1}\rVert_1
+      \]
+      Most edges stay exactly constant: the graph is \alert{piecewise constant}, change points where it moves. One more dual variable, prox = clip to $[-\gamma,\gamma]$.
+      \begin{itemize}\setlength\itemsep{1pt}
+        \item[\pro] synthetic: F 0.796 vs 0.739 / 0.752 ($\ell_2$), oracle 0.838; change score 12.7$\times$ larger at true change points
+        \item[\pro] real: peaks at Holy Week, August (shops); mid-May, September, winter break (campuses); 6--8 h, 20--21 h (roads)
+        \item[\con] at the $\gamma$ best for prediction it does not segment; exact segments cost accuracy
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.5\textwidth}
+      \centering
+      \includegraphics[width=\textwidth]{fig/l1_path_synthetic.png}
+
+      {\footnotesize Synthetic: F and number of changes vs $\gamma$ (left), change score along the path (right, dotted: true change points)}
+    \end{column}
+  \end{columns}
+\end{frame}
+\note{Le terme l1 sur les différences force la plupart des arêtes à rester constantes : on obtient une segmentation jointe du temps. Sur données synthétiques, quand gamma augmente, il ne reste que les vrais points de rupture. Sur données réelles, les ruptures tombent sur des événements du calendrier, sans qu'on les ait donnés. Limite : il y a un compromis entre précision et segmentation exacte. (~1 min)}
+
+% ---------------------------------------------------------------
+\begin{frame}{Anomalies of one meter against its neighbours}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \small
+      Day $\delta$, curves' distances $Z^{(\delta)}$: $s_i=\big[(Z^{(\delta)}\circ\tilde W)\mathbf 1\big]_i$
+      \[
+        =\underbrace{\lVert r_i-\bar r_i\rVert^2}_{\text{neighbour residual}}+\underbrace{\textstyle\sum_j\tilde W_{ij}\lVert r_j-\bar r_i\rVert^2}_{\text{neighbours' spread}}
+      \]
+      vs matrix profile and profile residual (one meter at a time), 6 injected anomaly types.
+      \begin{itemize}\setlength\itemsep{1pt}
+        \item[\pro] AUC 0.68--0.79 vs 0.53--0.70; dropping the spread: AP 0.08 $\to$ 0.10, 0.16 $\to$ 0.22
+        \item[\pro] sees level changes, clock shifts, copied days
+        \item[\con] ties the raw matrix profile on AP, which wins on spikes
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.5\textwidth}
+      \centering
+      \includegraphics[width=\textwidth]{fig/anomaly_events.png}
+
+      {\footnotesize Share of meters flagged on events shared by many meters (1\% false-positive threshold): graph scores 0.7--1.2\%, per-meter scores 4--7\% (GoiEner)}
+    \end{column}
+  \end{columns}
+\end{frame}
+\note{Le score demandé, la norme de Z fois W, se décompose en deux termes ; le second ne dépend pas du compteur testé, on le retire. Le graphe et le matrix profile sont complémentaires : le matrix profile trouve les pics, le graphe les anomalies relatives aux voisins. Surtout, le graphe ne réagit pas aux événements partagés, jours fériés ou canicule. (~1 min)}
+
+% ---------------------------------------------------------------
+\begin{frame}{Conclusions}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \textbf{What works}
+      \begin{itemize}\small
+        \item[\pro] model (12): reproduced, no isolated node, best degrees
+        \item[\pro] one solver for priors, online learning, time-varying graphs: only its inputs change
+        \item[\pro] per-window graphs + temporal coupling on real series
+        \item[\pro] $\ell_1$ coupling: calendar-aligned change points
+        \item[\pro] graph as an anomaly reference, robust to shared events
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \textbf{What does not (here)}
+      \begin{itemize}\small
+        \item[\con] time-varying $\beta$: only when smoothness changes through noise on a fixed structure
+        \item[\con] priors written in advance were partly wrong
+        \item[\con] no ground-truth graph on real data: prediction and road graph as proxies
+        \item[\con] coarse grids, one year per dataset
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+\note{Résumer en une phrase : le modèle de Kalofolias tient ses promesses, et il s'étend aux séries temporelles sans changer d'algorithme ; ce qui compte sur les vraies données, c'est de laisser varier la structure, pas la régularisation. (~40 s)}
+
+% ---------------------------------------------------------------
+\outlinepart{0}
+\begin{frame}[standout]
+  Thank you!
+
+  \vspace{1em}
+  {\normalsize\mdseries\setlength{\fboxsep}{6pt}
+  \colorbox{white}{\color{black}\qrcode[hyperlink,height=2.6cm]{\urlRepo}}\\[6pt]
+  \href{\urlRepo}{\textbf{Code and notebooks}}\\[2pt]
+  {\footnotesize notebooks 05--06 (paper), 10--15 (time series)}}
+\end{frame}
+
+\end{document}

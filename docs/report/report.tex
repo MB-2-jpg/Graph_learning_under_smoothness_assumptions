@@ -1,0 +1,172 @@
+\documentclass{article}
+\usepackage{graphicx} % Required for inserting images
+\usepackage{amsmath,amssymb}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage{booktabs}
+
+\title{Graph Learning Under Smoothness assumptions}
+\author{Erwan Azouaou  \\Mohamed Boudouh}
+\date{December 2026}
+
+\begin{document}
+
+\maketitle
+
+\section*{Context}
+
+Given $m$ nodes and $n$ signals $X\in\mathbb R^{m\times n}$, the goal is a weighted graph $W$ on which the signals are smooth:
+$\operatorname{tr}(X^\top LX)=\tfrac12\sum_{ij}W_{ij}\lVert x_i-x_j\rVert^2=\tfrac12\lVert W\circ Z\rVert_{1,1}$. Kalofolias (2016) learns the
+upper-triangular weights $w\in\mathbb R^{m(m-1)/2}$ from the pairwise distances $z_{ij}=\lVert x_i-x_j\rVert^2$:
+\begin{equation*}
+\min_{w\ge0}\;2z^\top w-\alpha\mathbf 1^\top\log(Sw)+\beta\lVert w\rVert^2 \qquad\text{(model 12)},
+\end{equation*}
+with $S$ the edge-to-degree operator. The log barrier keeps every degree positive (no isolated node), $\beta$ sets the sparsity,
+and $\alpha$ only rescales the solution (Proposition 2), so $\alpha=1$ and $z$ is divided by its mean throughout. Baselines: model (14)
+of Dong et al.\ ($\lVert w\rVert^2$ and degree penalties, $\sum w=s$), Gaussian kernel, $k$-NN. All code is in Python
+(\texttt{src/common/graph\_learning.py}: solvers; \texttt{metrics.py}: scores; \texttt{src/real/smart\_meters.py}: our extensions).
+
+\paragraph{Bayesian reading.} With $p(X\mid W)\propto e^{-\theta\operatorname{tr}(X^\top LX)}$, the data term is the negative
+log-likelihood ($\propto\theta z^\top w$) and the log barrier and $\lVert w\rVert^2$ are a prior on $W$. Every extension below is read
+this way: a prior on $W$ adds a term, a confidence on the data scales $\theta$, a prior on the dynamics couples the graphs in time.
+
+\section*{Proposed algorithm and experiments of the author}
+
+\paragraph{Algorithm 1.} Forward--backward--forward primal--dual: $f_1=\iota_{w\ge0}+2z^\top w$ (prox: $\max(0,\cdot)$),
+$f_2=-\alpha\log$ on $Sw$ (prox of $f_2^*$ in closed form), $f_3=\beta\lVert w\rVert^2$ smooth; step $<1/(2\beta+\lVert S\rVert)$,
+$\lVert S\rVert=\sqrt{2(m-1)}$; $O(m^2)$ per iteration. Algorithm 2 is the same scheme for model (14). A toy notebook checks both on
+small graphs (two clusters, chain, ring, outlier).
+
+\paragraph{Artificial graphs (section 6.1, notebook 05).} 4 graph types (random geometric, non-uniform, Erd\H{o}s--R\'enyi,
+Barab\'asi--Albert) $\times$ 3 filters (Tikhonov, generative, heat) $\times$ 20 draws, $m=100$, $n=1000$ (and 100) signals, 10\% noise;
+best value of each metric over a parameter grid. Same winner as the paper's Table 2 in 48/60 cells ($n=1000$) and 49/60 ($n=100$);
+model (12) wins 51/60. Edge F-measure, Tikhonov filter: 0.93 vs 0.92 (Dong) vs 0.77 (kernel) on geometric graphs, 0.94 vs 0.86
+vs 0.51 on Erd\H{o}s--R\'enyi, 0.85 vs 0.70 vs 0.38 on Barab\'asi--Albert. Degree errors are where model (12) gains most.
+
+\paragraph{Real graphs (section 6.2, notebook 06).} USPS (1001 images, unbalanced classes), MNIST 1 vs 2 ($m=200$, 120 draws, three
+class ratios), COIL-20 (395 images). Spectral clustering and label propagation against density. USPS: best clustering error
+0.18 (model 12) vs 0.23 (Dong) (paper 0.24 vs 0.25); at $\approx6$ edges/node no isolated node for model (12), 101 for Dong
+(COIL-20: 0 vs 77). MNIST at 4 edges/node: Dong has the lower miss rate in two of three ratios (0.008 vs 0.031) but leaves up to
+43\% of the nodes unclassifiable (model 12: at most 10\%). Algorithm 1 at $m=1001$, $\varepsilon=10^{-4}$: 883 iterations, 21 s (paper: 218 iterations, 5 s).
+
+\begin{table}[h]
+\centering\small
+\begin{tabular}{@{}lllp{6.8cm}@{}}
+\toprule
+data & nodes & signals & why \\
+\midrule
+synthetic (6.1, nb 14--15) & 100 / 60 & smooth filters + noise & ground-truth graph; known smooth/rough periods and change points \\
+USPS, MNIST, COIL-20 & 200--1001 & pixels & reproduce section 6.2; labels for clustering and label propagation \\
+GoiEner & 100 shops & hourly load, 2021 & real time series, unknown graph, strong daily and weekly patterns \\
+BDG2 & 100 buildings, 5 sites & hourly load, 2017 & metadata (site, use, coordinates) usable as a prior and as partial labels \\
+METR-LA & 207 road sensors & 5-min speeds, 2012 & structure that changes with time of day; road graph as reference \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section*{Bayesian description, Adaptations for time series}
+
+\paragraph{Smart meters (notebook 10).} One node per meter, one signal per hour; every 4th ISO week held out; meters standardised,
+so $z_{ij}=2n(1-\rho_{ij})$, a correlation distance. Model (12) never isolates a meter (Dong: 25 of 100 at 6 edges/node). A dynamic
+time warping distance (Sakoe--Chiba band of 3 h, equal to $z$ at band 0) changes $\approx40\%$ of the sparse graph's edges: it is far
+more robust to clock offsets between meters (edge F 0.89 vs 0.49 at $\pm1$ h) and less to white noise (0.85 vs 0.91). Spectral
+clusters are readable shop types and the most reproducible across halves of the year (ARI 0.61--0.66 vs 0.53 for $k$-means). Used
+as a Gaussian Markov field prior on the deviation from each meter's weekly profile, the graph improves restoration of missing or
+noisy readings by 5--9\%.
+
+\paragraph{Priors on the graph (notebook 11).} Two priors that leave Algorithm 1 unchanged: known distances $z^p$,
+$z\leftarrow(1-\gamma)z+\gamma z^p$; a known graph $w^p$, $\gamma\lVert w-w^p\rVert^2$, which equals model (12) on $(z-\gamma w^p,\beta+\gamma)$.
+With 1--4 weeks of data, a graph from earlier weeks lowers the outage error (each meter rebuilt from its neighbours) by 8--13\% on
+BDG2 and 2\% on GoiEner; site and building-use metadata give 2--3\%.
+
+\paragraph{Online updates (notebook 11).} Distances with forgetting, $\bar z_t=\lambda\bar z_{t-1}+(1-\lambda)\zeta_t$, and a temporal prior
+$\gamma\lVert w-w_{t-1}\rVert^2$: model (12) on $(z_t-\gamma w_{t-1},\beta+\gamma)$, $2(\beta+\gamma)$-strongly convex, hence
+$\lVert w^\star_t-w^\star_{t-1}\rVert\le\lVert\tilde z_t-\tilde z_{t-1}\rVert/(\beta+\gamma)$. $K=100$ warm-started iterations per day stay within
+4--9\% of the batch solution and predict as well, in 10 ms instead of 230--440 ms; the measured steps stay below 9\% of the bound.
+An updated graph beats a fixed one (next-day error 0.67 vs 0.76 on GoiEner, 0.56 vs 0.71 on BDG2).
+
+\paragraph{One graph per segment or one graph (notebook 12).} Averaging graphs learnt on segments (1 day to 13 weeks) versus one
+graph on $z=\sum_sz^{(s)}$. At equal sparsity the single graph is as good or better (GoiEner 0.629 vs 0.626--0.637; BDG2 0.537 vs
+0.547--0.571); thresholded averages isolate up to 14 nodes. Segment graphs are useful to see the variation: a week shares only 20--50\%
+of its edges with the yearly graph.
+
+\paragraph{Time-varying smoothness (notebook 14).} One graph per window, learnt jointly:
+\begin{equation*}
+\min_{w_1..w_T\ge0}\sum_t\big[2z_t^\top w_t-\mathbf 1^\top\log(Sw_t)+\beta_t\lVert w_t\rVert^2\big]+\gamma\sum_t\lVert w_t-w_{t-1}\rVert^2 .
+\end{equation*}
+If window $t$ has smoothness $\theta_t$, the substitution $w=u/\theta_t$ gives model (12) with $\beta_t=\beta/\theta_t^2$: a smooth period
+calls for a small $\beta_t$ (sparse graph), a rough one for a large $\beta_t$. A prior label $r_t=\pm1$ sets
+$\log\beta_t=\log\beta_0+\kappa(r_t-\bar r)$. The solver is Algorithm 1 on the stacked windows (gradient Lipschitz constant
+$2\max\beta_t+8\gamma$). On synthetic drifting graphs with noisy periods, the prior raises the edge F-measure from 0.763 to 0.774, the
+value of an oracle that picks the best $\beta$ per window, and to 0.777 with the coupling. On GoiEner and BDG2 with a calendar prior
+(holidays, breaks), a constant $\beta$ is as good at equal sparsity: the best $\beta$ is the same in rough and ordinary weeks. One graph
+per week does beat a static graph (0.621 vs 0.653; 0.425 vs 0.507).
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\textwidth]{figures/tv_beta_synthetic.png}
+\caption{Synthetic, time-varying smoothness (grey: rough windows). Left: edge F per window. Middle: the tuned $\beta_t$ follows
+the best $\beta$ of each window. Right: validation F against the prior strength $\kappa$, correct and 30\%-wrong labels.}
+\end{figure}
+On METR-LA (one graph per 2-hour block of the weekday) the $\beta$ that best recovers the road graph does vary with the hour
+(0.01 at night, up to 0.8 in the afternoon), but the a priori label (rush hours smooth) is contradicted by the data, and a prior
+tuned on prediction changes nothing measurable; coupling the blocks lowers the prediction error from 0.558 to 0.539.
+
+\paragraph{Confidence-weighted distances (notebook 14).} A simpler use of the same prior: one graph from $z=\sum_tc_tz_t/\sum_tc_t$ with confidences
+$c_t=e^{-\kappa(r_t-\bar r)}$, the limit $\gamma\to\infty$ of the $\theta_t$ form; one solve per $\kappa$, all graphs at the same density.
+It helps when the noise level varies on a fixed graph (synthetic: F 0.864 to 0.872; 0.866 with 30\% wrong labels) and changes
+nothing measurable on GoiEner and BDG2 ($|\Delta\text{RMSE}|\le0.001$). On METR-LA one pooled graph recovers the road graph far better
+than the per-block graphs (F 0.44 vs 0.27), and down-weighting off-peak hours lowers it (0.41).
+
+\section*{Joint segmentation, Anomaly detection}
+
+\paragraph{Piecewise-constant graphs (notebook 15).} One graph per window with a fused $\ell_1$ prior on the variation,
+\begin{equation*}
+\min_{w_1..w_T\ge0}\sum_t\big[2z_t^\top w_t-\mathbf 1^\top\log(Sw_t)+\beta\lVert w_t\rVert^2\big]+\gamma\sum_t\lVert w_t-w_{t-1}\rVert_1 ,
+\end{equation*}
+sets $w_{t,e}=w_{t-1,e}$ exactly for most edges: the graph is constant on segments, and the change points are the windows where it
+moves. Algorithm 1 takes a second dual variable for $Dw=(w_{t+1}-w_t)_t$, whose prox is a clip to $[-\gamma,\gamma]$
+($\lVert K\rVert^2\le2(m-1)+4$). On synthetic graphs that change at three windows (20\% of the nodes moved), $\ell_1$ gives the best
+recovery (F 0.796, against 0.739 for independent windows and 0.752 for $\ell_2$; one graph per true segment: 0.838) and concentrates
+the change score $\lVert w_t-w_{t-1}\rVert_1$ on the true change points (12.7 times the within-segment level, 1.7 for $\ell_2$); for
+$\gamma\ge1$ only the three change points remain, at a cost in accuracy (Fig.~\ref{fig:l1}). On real data the $\ell_2$ coupling predicts
+best ($\ell_1$ within 0.6\%, a static graph 3--20\% worse), but the $\ell_1$ change score is interpretable: it peaks at Holy Week,
+August and 1 November for the shops, in mid-May, early September and at the winter break for the campuses, and at 6--8 h and
+20--21 h on the roads, with no change at night.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\textwidth]{figures/l1_path_synthetic.png}
+\caption{Fused $\ell_1$ prior, synthetic piecewise-constant graphs. Left: edge F and number of windows where the graph changes,
+against $\gamma$. Right: change score along the $\gamma$ path (dotted: true change points).}
+\label{fig:l1}
+\end{figure}
+
+\paragraph{Anomalies of one meter (notebook 13).} On day $\delta$, with $Z^{(\delta)}$ the distances between the meters' 24-h curves and
+$\tilde W=D^{-1}W$, the score is the row $s_i=[(Z^{(\delta)}\circ\tilde W)\mathbf 1]_i$. With $\bar r_i=\sum_j\tilde W_{ij}r_j$ on the deviations
+$r$ from each meter's profile, $s_i=\lVert r_i-\bar r_i\rVert^2+\sum_j\tilde W_{ij}\lVert r_j-\bar r_i\rVert^2$; the second term is the neighbours'
+spread, and dropping it (neighbour residual) raises the average precision from 0.08 to 0.10 (GoiEner) and from 0.16 to 0.22 (BDG2). Baselines, one meter at a time: matrix
+profile (distance to the nearest 24-h subsequence of the meter's own history, z-normalised and raw) and profile residual. Six
+injected anomaly types at four severities. The graph score ranks better overall (AUC 0.68--0.79 vs 0.53--0.70) and ties the raw
+matrix profile at the top of the ranking (AP 0.10--0.11 vs 0.12 on GoiEner, 0.22 for both on BDG2). The two see different
+anomalies: matrix profile catches spikes and flattened days, the graph level changes, clock shifts and days copied from another
+week (which no per-meter method sees). On events shared by many meters (holidays, an injected heat wave) the graph flags 0.7--1.2\%
+of the shops against 4--7\% for the per-meter scores.
+
+\section*{Conclusions}
+\begin{itemize}
+\item Model (12) and Algorithm 1 reproduce the paper's claims: no isolated node at any density, better degree recovery, best
+clusters on USPS. Dong et al.\ only wins MNIST miss rates, at the price of unclassifiable nodes.
+\item On time series the same solver covers priors, online learning and time-varying graphs, by changing its inputs
+$(z,\beta)$ or stacking windows; warm-started online updates are 23--44 times cheaper than re-solving.
+\item A time-varying $\beta$, or a confidence on $Z$, recovers the per-window optimum when smoothness changes through noise on a
+fixed structure. On meters and roads the rough periods change the structure itself: what helps there is one graph per window
+and a temporal coupling, not a different $\beta$. The calendar priors written in advance were partly wrong (campus terms,
+rush hours).
+\item The fused $\ell_1$ prior segments time: exact change points on synthetic data, calendar-aligned changes on real data.
+\item The learnt graph is a useful reference for anomalies: $\lVert Z\circ W\rVert$ without the neighbours' spread ranks
+anomalies best, complements the matrix profile, and stays quiet on events shared by neighbours.
+\item Limits: no ground-truth graph on real data (proxies: prediction error, road graph), coarse hyperparameter grids, one year
+per dataset.
+\end{itemize}
+
+\end{document}
