@@ -27,6 +27,7 @@ It reproduces the paper's experiments and extends the model to multivariate time
 | `13` | anomalies of one meter: ‖Z∘W‖ vs matrix profile | GoiEner, BDG2 | ≈ 7 min (16 cores) |
 | `14` | time-varying smoothness ($\beta_t$ prior), confidence-weighted distances | synthetic, GoiEner, BDG2, METR-LA | ≈ 30 min (16 cores) |
 | `15` | piecewise-constant graphs, joint segmentation (fused $\ell_1$) | synthetic, GoiEner, BDG2, METR-LA | ≈ 10 min (16 cores) |
+| `16` | cleaning every meter (ML for time series, lecture 4: outliers, missing samples, detrending, denoising); $Z$ raw vs cleaned, Euclidean vs DTW | GoiEner, BDG2 | ≈ 2 min (16 cores) |
 
 ## Time-series data (`data/real/extension/`)
 

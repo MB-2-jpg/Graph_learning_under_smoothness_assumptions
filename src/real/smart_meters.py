@@ -344,3 +344,29 @@ def window_scores(S, Ws, lams=(0.01, 0.1, 0.3, 1.0)):
     if "road" in S:
         out["F_road"] = np.array([mt.f_measure(w, S["road"]) for w in Ws])
     return out
+
+
+def dtw_sq_banded(Xs, band=3):
+    # squared-cost DTW between all pairs of rows, Sakoe-Chiba band (notebook 10); returns the upper-triangle vector
+    ms, n = Xs.shape
+    I, J = np.triu_indices(ms, k=1)
+    K = 2 * band + 1
+    Xp = np.full((ms, n + 2 * band), np.nan)
+    Xp[:, band:band + n] = Xs
+    prev = None
+    for t in range(n):
+        cost = (Xs[I, t][:, None] - Xp[J, t:t + K]) ** 2
+        cost[np.isnan(cost)] = np.inf
+        if t == 0:
+            cur = np.full_like(cost, np.inf)
+            cur[:, band] = cost[:, band]
+            for k in range(band + 1, K):
+                cur[:, k] = cost[:, k] + cur[:, k - 1]
+        else:
+            up = np.full_like(prev, np.inf)
+            up[:, :-1] = prev[:, 1:]
+            cur = cost + np.minimum(prev, up)
+            for k in range(1, K):
+                np.minimum(cur[:, k], cost[:, k] + cur[:, k - 1], out=cur[:, k])
+        prev = cur
+    return prev[:, band]
