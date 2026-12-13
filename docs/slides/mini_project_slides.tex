@@ -1,0 +1,352 @@
+% Compile with: latexmk -xelatex mini_project_slides.tex   (or: tectonic mini_project_slides.tex)
+% To get the speaker-notes version, uncomment the \setbeameroption line below.
+\documentclass[10pt,aspectratio=169]{beamer}
+\usetheme[progressbar=frametitle,numbering=fraction,block=fill]{metropolis}
+%\setbeameroption{show notes on second screen=right}
+
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{tikz}
+\usepackage{qrcode}
+\usetikzlibrary{arrows.meta,positioning,calc,shapes.geometric}
+\graphicspath{{fig/}{../report/figures/}}
+
+% Link shown on the final slide (QR code + clickable text)
+\edef\urlRepo{\detokenize{https://github.com/MB-2-jpg/Graph_learning_under_smoothness_assumptions/tree/smart-meters-prior-online-anomalies}}
+
+\definecolor{accent}{HTML}{C0392B}
+\definecolor{good}{HTML}{1E8449}
+\definecolor{bad}{HTML}{B03A2E}
+\definecolor{paperpart}{HTML}{23373B}
+\setbeamercolor{alerted text}{fg=accent}
+\setbeamercolor{progress bar}{fg=accent}
+
+% Outline progress: 4 dots at the right of every frame title, filled up to the
+% current part (1-3: context, method, data; 4: our contributions). Set it with
+% \outlinepart{k} between frames; 0 hides the dots.
+\newcounter{outlinepart}
+\newcommand{\outlinepart}[1]{\setcounter{outlinepart}{#1}}
+\newcommand{\outlinedots}{%
+  \ifnum\value{outlinepart}>0
+    \begin{tikzpicture}[baseline=-0.65ex]
+      \foreach \k/\x/\c in {1/0/white,2/0.34/white,3/0.68/white,4/1.17/accent!70!white}{
+        \ifnum\k>\value{outlinepart}
+          \draw[\c!55!paperpart,line width=0.7pt] (\x,0) circle (2.6pt);
+        \else
+          \fill[\c] (\x,0) circle (3.2pt);
+        \fi
+      }
+    \end{tikzpicture}%
+  \fi}
+\makeatletter
+\setbeamertemplate{frametitle}{%
+  \nointerlineskip%
+  \begin{beamercolorbox}[wd=\paperwidth,sep=0pt,
+      leftskip=\metropolis@frametitle@padding,
+      rightskip=\metropolis@frametitle@padding]{frametitle}%
+  \metropolis@frametitlestrut@start%
+  \insertframetitle\hfill\outlinedots%
+  \nolinebreak%
+  \metropolis@frametitlestrut@end%
+  \end{beamercolorbox}%
+}
+\makeatother
+
+\newcommand{\pro}{{\color{good}\textbf{+}}\ }
+\newcommand{\con}{{\color{bad}\textbf{--}}\ }
+
+\title{Learning Graphs from Smooth Time Series}
+\subtitle{Kalofolias, \emph{How to learn a graph from smooth signals} (2016): change points and single-component anomalies in multivariate time series}
+\author{Erwan Azouaou \quad Mohamed Boudouh}
+\institute{MVA --- mini-project}
+\date{December 2026}
+
+\begin{document}
+
+\maketitle
+\note{En une phrase : on apprend un graphe entre séries temporelles avec la méthode de Kalofolias, puis on s'en sert pour détecter des ruptures et des anomalies. (~15 s)}
+
+% ---------------------------------------------------------------
+\begin{frame}{Outline}
+  \centering
+  \begin{tikzpicture}[
+      num/.style={circle,text=white,font=\small\bfseries,minimum size=0.62cm,inner sep=0pt},
+      itm/.style={anchor=west,font=\large},
+    ]
+    \foreach \k/\y/\c/\txt in {1/0/paperpart/Context and task,
+                               2/-0.9/paperpart/Method: the article{,} adapted to time series,
+                               3/-1.8/paperpart/Data and preprocessing,
+                               4/-3.0/accent/Multivariate time series: change points and single-component anomalies}{
+      \node[num,fill=\c] at (0,\y) {\k};
+      \node[itm,text=\c] at (0.5,\y) {\txt};
+    }
+  \end{tikzpicture}
+\end{frame}
+\note{Même plan que le rapport : contexte, méthode, données, puis nos deux contributions. (~10 s)}
+
+% ---------------------------------------------------------------
+\outlinepart{1}
+\begin{frame}{The task: a graph on which the signals are smooth}
+  \begin{columns}[T]
+    \begin{column}{0.52\textwidth}
+      \textbf{Input.} $m$ nodes, $n$ signals $X\in\mathbb R^{m\times n}$.\\
+      \textbf{Output.} Weights $W\ge0$ such that connected nodes carry similar signals:
+      \[
+        \operatorname{tr}(X^\top LX)=\tfrac12\sum_{ij}W_{ij}\lVert x_i-x_j\rVert^2=\tfrac12\lVert W\circ Z\rVert_{1,1}
+      \]
+      \small The graph only sees the pairwise distances $Z$.
+    \end{column}
+    \begin{column}{0.44\textwidth}
+      \textbf{Our setting: multivariate time series}
+      \begin{itemize}\small\setlength\itemsep{1pt}
+        \item nodes = smart meters (shops, campus buildings), road sensors
+        \item the graph is unknown and \alert{changes with the calendar}
+        \item it gives each meter a reference: \alert{its neighbours}
+      \end{itemize}
+      \textbf{Two tasks on multivariate time series}
+      \begin{itemize}\small\setlength\itemsep{1pt}
+        \item change points: of the network, of one meter
+        \item single-component anomalies: one meter against its neighbours, not group anomalies
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+\note{La lissité s'écrit avec le laplacien et se réécrit avec les distances deux à deux : le graphe ne dépend des données qu'à travers Z. Pour nous, les nœuds sont des compteurs, et le graphe sert de référence pour chaque compteur. (~45 s)}
+
+% ---------------------------------------------------------------
+\outlinepart{2}
+\begin{frame}{Model (12) and Algorithm 1}
+  \[
+    \min_{w\ge0}\;2z^\top w-\alpha\,\mathbf 1^\top\log(Sw)+\beta\lVert w\rVert^2\qquad(w:\ \text{edge weights},\ Sw:\ \text{degrees})
+  \]
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \begin{itemize}\small\setlength\itemsep{2pt}
+        \item log barrier: every degree $>0$, \alert{no isolated node}
+        \item $\beta$ sets the sparsity; $\alpha$ only rescales: $\alpha=1$, $z/\operatorname{mean}z$
+        \item \textbf{Algorithm 1}: forward--backward--forward primal--dual, explicit proxes, $O(m^2)$ per iteration
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \begin{block}{Reproduced (appendix)}
+        \small Same winner as Table 2 in 48/60 cells; USPS clustering error 0.18 vs 0.23 (Dong et al.); no isolated node where Dong et al.\ isolates 101.
+      \end{block}
+    \end{column}
+  \end{columns}
+\end{frame}
+\note{Trois termes : la lissité, une barrière log qui interdit les nœuds isolés, et une régularisation qui règle la densité. On a reproduit les expériences du papier, détails en annexe. (~45 s)}
+
+% ---------------------------------------------------------------
+\begin{frame}{Adapting the method to time series}
+  \begin{columns}[T]
+    \begin{column}{0.46\textwidth}
+      \textbf{1. Change $Z$, not the algorithm}
+      \begin{itemize}\small\setlength\itemsep{1pt}
+        \item node = meter, signal = one time sample
+        \item standardised series: $z_{ij}=2n(1-\rho_{ij})$
+        \item on a window (year, week, day, hour), on 24-h curves, after cleaning, or with DTW
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.5\textwidth}
+      \textbf{2. A prior term in the energy}
+      \[
+        \ldots+\gamma\lVert w-w^p\rVert^2\ \equiv\ \text{model (12) on }(z-\gamma w^p,\ \beta+\gamma)
+      \]
+      \textbf{applied to online updates}: $\bar z_t=\lambda\bar z_{t-1}+(1-\lambda)\zeta_t$, $w^p=w_{t-1}$, strongly convex:
+      \[
+        \lVert w^\star_t-w^\star_{t-1}\rVert\le\frac{\lVert\tilde z_t-\tilde z_{t-1}\rVert}{\beta+\gamma}
+      \]
+      \small 100 warm-started iterations per day: within 4--9\% of the batch graph, \alert{10 ms vs 230--440 ms}.
+    \end{column}
+  \end{columns}
+\end{frame}
+\note{Deux adaptations. D'abord on change l'entrée Z : des séries standardisées donnent une distance de corrélation. Ensuite un terme a priori dans l'énergie, qui revient au même modèle avec d'autres entrées ; appliqué en ligne avec le graphe de la veille, la forte convexité borne le déplacement de la solution, d'où le warm start. (~1 min)}
+
+% ---------------------------------------------------------------
+\outlinepart{3}
+\begin{frame}{Data}
+  \centering
+  \includegraphics[width=0.92\textwidth]{data_overview.png}
+
+  \vspace{0.3em}
+  \small GoiEner: 100 shops \quad BDG2: 100 buildings, 5 campuses \quad METR-LA: 207 road sensors
+\end{frame}
+\note{Trois jeux de données réels. GoiEner : 100 commerces, consommation horaire en 2021 ; aucun graphe connu, des cycles journaliers et hebdomadaires très marqués. BDG2 : 100 bâtiments de 5 campus en 2017, avec des métadonnées (site, usage) et des régimes fixés par les calendriers universitaires. METR-LA : 207 capteurs routiers, vitesses toutes les 5 minutes, avec le réseau routier comme référence.
+Diagnostic : les commerces sont très hétérogènes (coefficient de variation de 0,5 à 2,1, contre 0,16 à 0,59 pour BDG2) ; la tendance STL porte 7 \% de la variance sur GoiEner et 24 \% sur BDG2 ; le périodogramme a des pics à une semaine, un jour et 12 heures. Les régimes changent dans l'année et les jours fériés déplacent des groupes entiers de compteurs : un graphe statique n'est valable que par morceaux, d'où les ruptures.
+Nettoyage avant de calculer Z : valeurs aberrantes par AR, compteurs bloqués, tendance STL, puis filtre de Butterworth. Cela change 29 à 42 \% des arêtes et rend le graphe plus reproductible (F de 0,71 à 0,77 sur BDG2). (~50 s)}
+
+% ---------------------------------------------------------------
+\section{Multivariate time series: change points and single-component anomalies}
+\outlinepart{4}
+\begin{frame}{Change points of the network: a prior on the variation of $W$}
+  \[
+    \min_{w_1..w_T\ge0}\ \sum_t\Big[2z_t^\top w_t-\mathbf 1^\top\log(Sw_t)+\beta\lVert w_t\rVert^2\Big]+\gamma\sum_t\phi(w_t-w_{t-1})
+  \]
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \textbf{$\phi=\lVert\cdot\rVert^2$ ($\ell_2$ coupling)}
+      \begin{itemize}\small\setlength\itemsep{1pt}
+        \item the prior term between neighbouring windows
+        \item the graph \alert{drifts slowly}
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \textbf{$\phi=\lVert\cdot\rVert_1$ (fused $\ell_1$ = total variation)}
+      \begin{itemize}\small\setlength\itemsep{1pt}
+        \item like $\lVert\nabla I\rVert_1$ in image denoising
+        \item most edges exactly constant: graph \alert{piecewise constant}
+        \item one more dual variable, prox = clip to $[-\gamma,\gamma]$
+      \end{itemize}
+    \end{column}
+  \end{columns}
+  \vspace{0.4em}
+  \small Change score $c_t=\lVert w_t-w_{t-1}\rVert_1/\operatorname{mean}\lVert w\rVert_1$. Windows: weeks, single days (TV also denoises 24-sample graphs), hours of the weekday.
+\end{frame}
+\note{Un graphe par fenêtre, appris conjointement. Avec l2 le graphe dérive lentement ; avec l1 sur les différences, c'est la variation totale comme en débruitage d'images : la plupart des arêtes restent exactement constantes, le graphe est constant par morceaux et les ruptures sont les fenêtres où il bouge. (~50 s)}
+
+% ---------------------------------------------------------------
+\begin{frame}{Network change points on real data}
+  \[
+    c_t=\frac{\lVert w_t-w_{t-1}\rVert_1}{\operatorname{mean}_s\lVert w_s\rVert_1}
+  \]
+  \begin{columns}[T]
+    \begin{column}{0.5\textwidth}
+      \centering
+      \includegraphics[width=0.86\textwidth]{cp_real_weekly.png}
+
+      {\footnotesize weekly graphs (grey: holidays, breaks); hourly graphs (roads)}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \centering
+      \includegraphics[width=0.86\textwidth]{cp_daily_tv.png}
+
+      {\footnotesize one graph per weekday (BDG2), $\gamma$ path and change days}
+    \end{column}
+  \end{columns}
+\end{frame}
+\note{Il n'y a pas de vérité terrain pour les ruptures : le calendrier sert de référence. À gauche, le score de changement des graphes hebdomadaires : il culmine à la Semaine sainte, en août et au 1er novembre pour les commerces, à la mi-mai, début septembre et aux vacances d'hiver pour les campus, et à 6–8 h et 20–21 h sur les routes, sans changement la nuit. Le modèle n'a jamais reçu ces dates.
+Pour la prédiction pure, le couplage l2 reste le meilleur (0,618 ; 0,422 ; 0,540), l1 à 0,6 \% près.
+À droite, un graphe par jour sur BDG2 : sans a priori, le graphe change tous les jours ; avec gamma = 3, la variation totale débruite et il reste 26 jours de rupture, aux débuts et fins de semestre, aux vacances de printemps et en août, au prix de graphes plus denses (19 arêtes par nœud au lieu de 6). (~55 s)}
+
+% ---------------------------------------------------------------
+\begin{frame}{Change points of one meter: dynamic programming}
+  \[
+    c_i(a,b)=\underbrace{\textstyle\sum_t\lVert y_i(t)-\bar y_i\rVert^2}_{c_{L_2}}+\lambda\underbrace{\textstyle\sum_j\tilde W_{ij}\sum_t\big\lVert(y_i(t)-\bar y_i)-(y_j(t)-\bar y_j)\big\rVert^2}_{\text{graph smoothness of the deviations}}
+  \]
+  \centering
+  \includegraphics[width=0.66\textwidth]{cp_dp_meters.png}
+
+  {\footnotesize rows: variable graph, $\lambda=1$, $\lambda=0$ \quad left: shop S78, right: campus building}
+\end{frame}
+\note{Pour un seul compteur : courbes journalières de 24 heures, un graphe appris sur l'année, programmation dynamique optimale. Le coût est le coût L2, plus un terme de lissité sur le graphe des écarts aux moyennes de segment, petit tant que le compteur bouge avec ses voisins.
+Les trois méthodes trouvent les grandes ruptures : l'arrêt de S78 en septembre, les hausses et baisses du bâtiment de campus. Avec et sans lissité, 50 à 67 \% des ruptures coïncident ; sans lissité on coupe aussi des événements propres au compteur, comme les jours bas de S78 début mars. Le graphe variable réagit au changement de voisins, pas de niveau.
+Pour le nombre de ruptures, le coude donne 1 à 4 ruptures, le BIC 4 à 12 : les courbes ne sont pas i.i.d. dans un régime, donc le BIC sur-segmente. (~1 min)}
+
+% ---------------------------------------------------------------
+\begin{frame}{Which change-point variant, when?}
+  \centering\small
+  \renewcommand{\arraystretch}{1.2}
+  \begin{tabular}{>{\raggedright\arraybackslash}p{0.22\textwidth}
+                  >{\raggedright\arraybackslash}p{0.26\textwidth}
+                  >{\raggedright\arraybackslash}p{0.42\textwidth}}
+    \toprule
+    variant & detects & relevant when \\
+    \midrule
+    $\ell_2$ coupling & slow drift of the network & tracking, prediction, few samples per window \\
+    fused $\ell_1$, weeks & joint change points & structure constant over weeks to months (terms, holidays) \\
+    fused $\ell_1$, days & change days & long regimes, few samples per graph; large $\gamma$ (26 days on BDG2) \\
+    DP, $c_{L_2}$ & level / shape changes of one meter & piecewise-stationary meter; any event of the meter \\
+    DP, $c_{L_2}$ + smoothness & changes relative to neighbours & regime changes, robust to the meter's isolated events \\
+    variable graph, node & change of neighbours & relational change at constant level \\
+    \bottomrule
+  \end{tabular}
+\end{frame}
+\note{Le tableau de synthèse : l2 pour suivre et prédire, l1 pour segmenter le réseau, la programmation dynamique pour un compteur, avec ou sans lissité selon qu'on veut garder ses événements propres. (~40 s)}
+
+% ---------------------------------------------------------------
+\begin{frame}{Single-component anomalies: one meter against its neighbours}
+  \[
+    \big[(Z^{(\delta)}\circ\tilde W)\mathbf 1\big]_i=\underbrace{\lVert r_i-\bar r_i\rVert^2}_{\text{neighbour residual}}+\underbrace{\textstyle\sum_j\tilde W_{ij}\lVert r_j-\bar r_i\rVert^2}_{\text{neighbours' spread}},\qquad \bar r_i=\textstyle\sum_j\tilde W_{ij}r_j
+  \]
+  \centering
+  \includegraphics[width=0.95\textwidth]{anomaly_events.png}
+
+  {\footnotesize share of meters flagged on group events (1\% false positives on ordinary days); left GoiEner, right BDG2}
+\end{frame}
+\note{La cible : une anomalie d'une seule composante, un compteur un jour donné, jugé par rapport à ses voisins dans le graphe ; pas les anomalies de groupe. Le score demandé, la ligne de Z fois W, se décompose en deux termes ; le second, la dispersion des voisins, ne dépend pas du compteur testé, on le retire : c'est le résidu aux voisins.
+Sur six types d'anomalies injectées dans des compteurs réels, il a la meilleure AUC (0,68 et 0,79 contre 0,53 à 0,70), et retirer la dispersion fait passer l'AP de 0,08 à 0,10 et de 0,16 à 0,22. Il est à égalité avec le matrix profile brut en AP ; le matrix profile trouve les pics, le graphe les changements de niveau, les décalages d'horloge et les jours copiés.
+Sur la figure : les événements partagés par tous les compteurs sont des anomalies de groupe, pas des cibles. Le graphe reste silencieux, 0,7 à 1,2 \% des commerces signalés contre 4 à 7 \% pour les scores par compteur, et 18 \% les jours fériés. (~1 min)}
+
+% ---------------------------------------------------------------
+\begin{frame}{Single-component hourly outliers: is smoothness enough?}
+  \[
+    a_i(t)=\lvert e^{\mathrm{AR}}_i(t)\rvert,\qquad d_i(t)=\Big(\textstyle\sum_j\tilde W_{ij}\big(r_i(t)-r_j(t)\big)^2\Big)^{1/2},\qquad z(a_i)+z(d_i)
+  \]
+  \centering
+  \includegraphics[width=0.47\textwidth]{outliers_scatter.png}
+
+  {\footnotesize $a_i$ (left), $d_i$ (right) vs multivariate AR error; top GoiEner, bottom BDG2}
+\end{frame}
+\note{Trois détecteurs de valeurs aberrantes horaires : l'erreur de l'AR(24) du compteur, le score composé « distance AR moins lissité », et un AR multivarié avec les voisins.
+L'AR et l'AR multivarié signalent presque les mêmes heures (Jaccard 0,7) : les retards propres dominent. Réponse à la question : non, la lissité ne suffit pas. La distance aux voisins ne corrèle que faiblement avec l'erreur multivariée (Spearman 0,51 et 0,22) : c'est un désaccord instantané, sans dynamique.
+Mais elle voit ce que les modèles AR ratent, les événements partagés : sur BDG2, 33 \% des signalements AR sont des heures où les voisins dévient aussi, 18 \% pour le score composé, 0 \% pour la règle ET. (~50 s)}
+
+% ---------------------------------------------------------------
+\begin{frame}{Conclusions}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \textbf{What works}
+      \begin{itemize}\small
+        \item[\pro] one solver for time series: change $Z$, add a prior term; online in 10 ms
+        \item[\pro] fused $\ell_1$: change points of the network, aligned with the calendar
+        \item[\pro] DP with graph smoothness: regime changes relative to the neighbours
+        \item[\pro] graph as the reference for single-component anomalies, quiet on group events
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \textbf{Limits}
+      \begin{itemize}\small
+        \item[\con] exact segmentation and best graphs at different $\gamma$
+        \item[\con] smoothness $\neq$ distance to the multivariate structure
+        \item[\con] no ground-truth graph or labelled anomalies on real data
+        \item[\con] one year per dataset, coarse grids
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+\note{En une phrase : la lissité ne tient que par morceaux dans le temps, et ses ruptures sont justement l'information, pour la segmentation comme pour les anomalies. (~30 s)}
+
+% ---------------------------------------------------------------
+\outlinepart{0}
+\begin{frame}[standout]
+  Thank you!
+
+  \vspace{1em}
+  {\normalsize\mdseries\setlength{\fboxsep}{6pt}
+  \colorbox{white}{\color{black}\qrcode[hyperlink,height=2.6cm]{\urlRepo}}\\[6pt]
+  \href{\urlRepo}{\textbf{Code and notebooks}}\\[2pt]
+  {\footnotesize notebooks 05--06 (article), 10--17 (time series)}}
+\end{frame}
+
+% ---------------------------------------------------------------
+\appendix
+\begin{frame}{Appendix: online updates}
+  \[
+    \lVert w^\star_t-w^\star_{t-1}\rVert\le\frac{\lVert\tilde z_t-\tilde z_{t-1}\rVert}{\beta+\gamma}
+  \]
+  \centering
+  \includegraphics[width=0.72\textwidth]{online_updates.png}
+\end{frame}
+\note{Erreur du lendemain : graphe statique 0,755 et 0,714, cumulatif 0,704 et 0,626, avec oubli 0,669 et 0,557 (GoiEner, BDG2). Les pas mesurés restent sous 9 \% de la borne ; 100 itérations par jour suffisent, en 10 ms.}
+
+\begin{frame}{Appendix: time-varying smoothness}
+  \[
+    \beta_t=\frac{\beta}{\theta_t^2},\qquad \log\beta_t=\log\beta_0+\kappa(r_t-\bar r)
+  \]
+  \centering
+  \includegraphics[width=0.85\textwidth]{tv_beta_real.png}
+\end{frame}
+\note{Avec un a priori de calendrier sur les semaines lisses ou rugueuses, à densité égale, un beta constant fait aussi bien : les semaines rugueuses changent la structure, pas la lissité. Moyenner des graphes de segments n'est jamais meilleur qu'un graphe unique sur la somme des distances.}
+
+\end{document}

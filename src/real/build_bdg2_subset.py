@@ -1,13 +1,3 @@
-"""BDG2 subset in the layout of the GoiEner file: one row per hour of the 52 ISO weeks of 2017,
-one column per electricity meter, 20 meters from each of 5 sites that have coordinates.
-
-Source: Building Data Genome 2 (Miller et al., Scientific Data 2020),
-data/meters/cleaned/electricity_cleaned.csv and data/metadata/metadata.csv of
-https://github.com/buds-lab/building-data-genome-project-2, saved in data/real/extension/bdg2/raw/:
-    https://media.githubusercontent.com/media/buds-lab/building-data-genome-project-2/master/data/meters/cleaned/electricity_cleaned.csv
-    https://media.githubusercontent.com/media/buds-lab/building-data-genome-project-2/master/data/metadata/metadata.csv
-Site Lamb is left out: most of its meters repeat the same value for much of 2017.
-"""
 from pathlib import Path
 
 import numpy as np
@@ -24,7 +14,7 @@ def build():
     md = pd.read_csv(BDG2 / "raw" / "metadata.csv").set_index("building_id")
     e = pd.read_csv(BDG2 / "raw" / "electricity_cleaned.csv", parse_dates=["timestamp"],
                     index_col="timestamp")
-    e = e.loc["2017-01-02":"2017-12-31"]                     # ISO weeks 1..52 of 2017
+    e = e.loc["2017-01-02":"2017-12-31"]
     assert len(e) == 52 * 168
 
     v = e.to_numpy()

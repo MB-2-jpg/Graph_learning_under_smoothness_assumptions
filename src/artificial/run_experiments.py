@@ -10,23 +10,23 @@ import numpy as np
 _HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(_HERE), str(_HERE.parent / "common")]
 
-import graph_learning as gl       # noqa: E402
-import metrics as mt              # noqa: E402
-import paths                      # noqa: E402
-import smooth_signals as ss       # noqa: E402
+import graph_learning as gl
+import metrics as mt
+import paths
+import smooth_signals as ss
 
-M = 100          # nodes, as in the paper
-NOISE = 0.10     # 10% in the l-2 sense
-N_TRIALS = 5     # the paper averages over 20
+M = 100
+NOISE = 0.10
+N_TRIALS = 5
 N_GRID = 13
 EPS = 1e-6
 MAX_ITER = 20_000
 
 
 def _grids(n_grid: int):
-    return (np.logspace(-2, 2, n_grid),    # Ours:      alpha = 1, sweep beta
-            np.logspace(-2, 1, n_grid),    # Dong etal: s = m,     sweep alpha
-            np.logspace(-1, 1, n_grid))    # baseline eq. (11):    sweep sigma
+    return (np.logspace(-2, 2, n_grid),
+            np.logspace(-2, 1, n_grid),
+            np.logspace(-1, 1, n_grid))
 
 
 def one_trial(graph_name: str, filter_name: str, seed: int, n_signals: int,

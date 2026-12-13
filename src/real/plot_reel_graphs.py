@@ -15,11 +15,9 @@ def _maybe_show() -> None:
         plt.close("all")
 
 
-#: one colour per method, used in every figure
 COLORS: Dict[str, str] = {"Ours": "tab:blue", "Dong etal": "tab:orange",
                           "k-NN": "tab:green"}
 
-#: metric key -> axis label, in the order of figure 1
 METRIC_LABELS: Dict[str, str] = {
     "clustering_error": "clustering error",
     "lp_miss": "label propagation miss rate",

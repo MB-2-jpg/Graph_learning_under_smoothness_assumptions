@@ -239,7 +239,6 @@ def load_coil20() -> Tuple[NDArray[np.float64], NDArray[np.int64]]:
     return _cached("COIL20", build)
 
 
-#: dataset name -> loader, in the order they appear in the paper
 LOADERS = {"USPS": load_usps, "MNIST": load_mnist, "COIL20": load_coil20}
 
 

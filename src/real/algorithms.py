@@ -7,7 +7,6 @@ import control_errors as ce
 import graph_learning as gl
 import metrics as mt
 
-#: solver settings of section 6.2 (the paper quotes ~5 s / 218 iterations at m = 1001)
 EPS_DEFAULT = 1e-6
 MAX_ITER_DEFAULT = 12_000
 

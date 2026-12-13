@@ -7,14 +7,11 @@ import control_errors as ce
 import interim_calcul as ic
 import graph_learning as gl
 
-#: section 6.2: round(2.6 * i^2) images of class i, i = 1..10 (10 is the digit 0)
 USPS_CLASSES: Tuple[int, ...] = (1, 2, 3, 4, 5, 6, 7, 8, 9, 0)
 USPS_SIZES: Tuple[int, ...] = tuple(round(2.6 * i ** 2) for i in range(1, 11))
 
-#: section 6.2, MNIST "1" vs "2": the three proportions of figure 2
 MNIST_PROPORTIONS: Tuple[Tuple[int, int], ...] = ((40, 160), (100, 100), (160, 40))
 
-#: appendix C.1: 20 classes, sizes growing geometrically from 3 to 60
 COIL20_SIZES: NDArray[np.float64] = 3.0 * (60.0 / 3.0) ** (np.arange(20) / 19.0)
 
 

@@ -7,7 +7,7 @@ __all__ = ["available", "device_auto", "describe", "fbf_batch"]
 
 def available() -> bool:
     try:
-        import torch  # noqa: F401
+        import torch
         return True
     except ImportError:
         return False
@@ -37,14 +37,14 @@ class _Op:
         self.J = torch.as_tensor(j, device=device, dtype=torch.long)
         self.device, self.dtype = device, dtype
 
-    def S(self, v):                       # (B, E) -> (B, m), scatter-add
+    def S(self, v):
         import torch
         out = torch.zeros(v.shape[0], self.m, device=v.device, dtype=v.dtype)
         out.index_add_(1, self.I, v)
         out.index_add_(1, self.J, v)
         return out
 
-    def St(self, d):                      # (B, m) -> (B, E), gather
+    def St(self, d):
         return d[:, self.I] + d[:, self.J]
 
 
@@ -72,7 +72,7 @@ def fbf_batch(z, first: Sequence[float], second: Sequence[float], m: int,
     if model == "log":
         g = 0.9 / (2.0 * b + float(np.sqrt(2.0 * (m - 1))))
     elif model == "dong":
-        g = 0.9 / (4.0 * a * m + 2.0 * float(np.sqrt(E)))   # zeta = 4*alpha*m
+        g = 0.9 / (4.0 * a * m + 2.0 * float(np.sqrt(E)))
     else:
         raise ValueError(f"unknown model {model!r}")
 
@@ -82,7 +82,7 @@ def fbf_batch(z, first: Sequence[float], second: Sequence[float], m: int,
     iters = torch.full((B,), max_iter, device=dev, dtype=torch.long)
     done = torch.zeros(B, device=dev, dtype=torch.bool)
 
-    def grad_f3(v):                                    # model (14) only
+    def grad_f3(v):
         return a * (4.0 * v + 2.0 * op.St(op.S(v)))
 
     for it in range(max_iter):

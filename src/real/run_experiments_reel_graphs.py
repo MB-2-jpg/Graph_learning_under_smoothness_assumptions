@@ -10,11 +10,11 @@ import numpy as np
 _HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(_HERE), str(_HERE.parent / "common")]
 
-import algorithms as al            # noqa: E402
-import build_reel_graphs as brg    # noqa: E402
-import interim_calcul as ic        # noqa: E402
-import paths                       # noqa: E402
-import plot_reel_graphs as prg     # noqa: E402
+import algorithms as al
+import build_reel_graphs as brg
+import interim_calcul as ic
+import paths
+import plot_reel_graphs as prg
 
 GRIDS = {
     "USPS": dict(betas=np.logspace(np.log10(0.015), np.log10(0.35), 12),
@@ -28,9 +28,9 @@ GRIDS = {
                    ks=[2, 3, 4, 5, 6, 8, 10, 13, 16, 20, 25]),
 }
 
-N_RUNS = 100        # k-means restarts and label subsets, as in the paper
-N_DRAWS_MNIST = 40  # draws per proportion (figure 2)
-N_REP_COIL = 5      # samples (figure 6)
+N_RUNS = 100
+N_DRAWS_MNIST = 40
+N_REP_COIL = 5
 
 
 def _thin(values, keep: int):
@@ -227,7 +227,6 @@ def main() -> None:
         import matplotlib
         matplotlib.use("Agg")
 
-    # --fast is a smoke test: the full USPS sweep is ~500k edges per solve
     max_nodes = args.max_nodes
     max_iter = args.max_iter
     if args.fast:

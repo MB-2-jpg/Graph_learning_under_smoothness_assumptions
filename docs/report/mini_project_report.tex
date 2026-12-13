@@ -1,0 +1,387 @@
+\documentclass[11pt]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[letterpaper,margin=1in]{geometry}
+\usepackage{mathpazo}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{enumitem}
+\usepackage{caption}
+\usepackage{placeins}
+\usepackage[dvipsnames]{xcolor}
+\usepackage{hyperref}
+\hypersetup{colorlinks=true, linkcolor=blue, urlcolor=blue, citecolor=blue}
+
+\newcommand{\email}[1]{\href{mailto:#1}{#1}}
+\newcommand{\todo}[1]{{\color{red}[#1]}}
+\captionsetup{font=small,labelfont=bf,skip=3pt}
+\setlist{itemsep=1pt,topsep=2pt}
+\setlength{\textfloatsep}{10pt plus 2pt minus 2pt}
+\setlength{\intextsep}{8pt plus 2pt minus 2pt}
+\graphicspath{{figures/}}
+
+\title{Mini-Project (ML for Time Series) - MVA 2026/2027\\[4pt]
+\large Learning graphs from smooth signals (Kalofolias, 2016):\\ change points and anomalies in multivariate time series}
+\author{
+Erwan Azouaou \todo{email}\\
+Mohamed Boudouh \email{mohamedboudouh26@gmail.com}
+}
+\date{December 13, 2026}
+
+\begin{document}
+\maketitle
+
+% =====================================================================
+\section{Introduction and contributions}
+
+Clustering, label propagation or graph filtering need a graph, and for most data none is given. Kalofolias~\cite{kalofolias2016}
+learns it from signals assumed smooth on it: for $m$ nodes and signals $X\in\mathbb R^{m\times n}$,
+$\operatorname{tr}(X^\top LX)=\tfrac12\sum_{ij}W_{ij}\lVert x_i-x_j\rVert^2=\tfrac12\lVert W\circ Z\rVert_{1,1}$, so the graph depends on the data only
+through the pairwise distances $Z$. The article proposes a convex model with a log barrier on the degrees and a primal--dual
+algorithm, tested on artificial graphs and images. We apply it to \emph{multivariate time series}: hourly load of 100 shops and
+100 campus buildings, and road speeds. A node is a meter; the graph, unknown and changing with the calendar, gives each meter a
+reference, its neighbours. We use it for two tasks on these multivariate time series: \textbf{change-point detection},
+of the whole network and of one meter, and the detection of \textbf{single-component anomalies}, one meter that
+departs from its neighbours, as opposed to group anomalies shared by many meters.
+
+\begin{itemize}[leftmargin=*]
+\item \textbf{Repartition of work.} Erwan Azouaou: artificial-graph generators, pipeline of section~6.1, Dong et al.\ baseline,
+  data pipelines. Mohamed Boudouh: Algorithm~1, section~6.2, time-series extensions (notebooks 10--17), report. \todo{check}
+\item \textbf{Use of AI.} \todo{to write: tool (e.g.\ Claude Code), parts of the code (e.g.\ notebooks 11--17), figures, report
+  and slides, and how the results were checked}
+\item \textbf{Source code.} The author's MATLAB code (GSPBox/UNLocBoX) was not used. Algorithm~1, Dong et al., the time-series
+  extensions, DTW, matrix profile, AR models and dynamic programming are our NumPy code; libraries only for STL (statsmodels),
+  Butterworth filters (SciPy), $k$-means and ARI (scikit-learn).
+\item \textbf{Experiments.} Sections 6.1 and 6.2 of the article are reproduced (Appendix~\ref{app:repro}). All time-series
+  experiments are new and use real data: GoiEner, BDG2, METR-LA.
+\item \textbf{Improvements.} $Z$ built from cleaned time series; a prior term in the energy, used for online updates; temporal
+  priors ($\ell_2$, fused $\ell_1$) on a sequence of graphs; a graph-smoothness term in a single-meter segmentation cost;
+  graph-based anomaly and outlier scores.
+\end{itemize}
+
+% =====================================================================
+\section{Method}
+
+\paragraph{Model of the article.} With $w\ge0$ the $m(m-1)/2$ edge weights, $z$ the vectorised distances and $S$ the operator
+mapping edges to degrees ($Sw=W\mathbf 1$), model (12) of~\cite{kalofolias2016} is
+\begin{equation}\label{eq:model}
+\min_{w\ge0}\;2z^\top w-\alpha\,\mathbf 1^\top\log(Sw)+\beta\lVert w\rVert^2 .
+\end{equation}
+The log barrier forbids isolated nodes, $\beta$ sets the sparsity, $\alpha$ only rescales ($\alpha=1$, $z/\operatorname{mean}z$).
+Algorithm~1 is a forward--backward--forward primal--dual scheme~\cite{komodakis2015}: explicit proxes for
+$2z^\top w+\iota_{w\ge0}$ and for the conjugate of $-\log$ on $Sw$, gradient for $\beta\lVert w\rVert^2$; $O(m^2)$ per iteration.
+
+\paragraph{Adaptation to time series (1): changing $Z$.} A node is a meter, a signal one time sample. Series are standardised,
+so $z_{ij}=2n(1-\rho_{ij})$, a correlation distance, computed on any window (year, week, hour of the weekday, day), on
+24-hour curves, after cleaning (Section~\ref{sec:data}), or with DTW~\cite{sakoe1978} against clock offsets. The algorithm is unchanged.
+
+\paragraph{Adaptation to time series (2): a prior term in the energy, applied to online updates.} A known graph $w^p$ enters
+as $\gamma\lVert w-w^p\rVert^2$; since $2z^\top w+\beta\lVert w\rVert^2+\gamma\lVert w-w^p\rVert^2=2(z-\gamma w^p)^\top w+(\beta+\gamma)\lVert w\rVert^2+\text{cst}$, it is
+model~\eqref{eq:model} on $(z-\gamma w^p,\beta+\gamma)$: same solver. Online, with forgetting $\bar z_t=\lambda\bar z_{t-1}+(1-\lambda)\zeta_t$ on
+daily distances $\zeta_t$ and the previous graph as prior ($w^p=w_{t-1}$), the energy is $2(\beta+\gamma)$-strongly convex and
+\begin{equation}\label{eq:bound}
+\lVert w^\star_t-w^\star_{t-1}\rVert\le\lVert\tilde z_t-\tilde z_{t-1}\rVert/(\beta+\gamma),\qquad\tilde z_t=z_t-\gamma w_{t-1}:
+\end{equation}
+the graph moves little per day, so $K$ warm-started iterations of Algorithm~1 suffice (Appendix~\ref{app:online}).
+
+\paragraph{Contribution 1 (multivariate time series): change points of the network.} One graph per window, learnt jointly:
+\begin{equation}\label{eq:joint}
+\min_{w_1,\dots,w_T\ge0}\;\sum_t\Big[2z_t^\top w_t-\mathbf 1^\top\log(Sw_t)+\beta\lVert w_t\rVert^2\Big]+\gamma\sum_{t\ge2}\phi(w_t-w_{t-1}).
+\end{equation}
+$\phi=\lVert\cdot\rVert^2$ (\textbf{$\ell_2$ coupling}, the prior term above between neighbouring windows) lets the graph drift slowly.
+$\phi=\lVert\cdot\rVert_1$ (\textbf{fused $\ell_1$}) is the total variation of the graph in time, as $\lVert\nabla I\rVert_1$ in image
+denoising~\cite{rudin1992}: most edges stay exactly constant and a jump costs only its size, so the graph is piecewise
+constant and the windows where it moves are the change points. Algorithm~1 gets a second dual variable for $(w_{t+1}-w_t)_t$,
+whose prox is a clip to $[-\gamma,\gamma]$. The model is close to~\cite{kalofolias2017}; we use it to segment, with the change score
+$c_t=\lVert w_t-w_{t-1}\rVert_1/\operatorname{mean}_s\lVert w_s\rVert_1$, on weekly windows, single days (24 samples, where the TV also
+denoises) and hours of the weekday (METR-LA).
+
+\paragraph{Contribution 1 (multivariate time series): change points of one meter.} Daily 24-hour curves $y_i(t)$ of meter $i$, $K$ change points by
+optimal dynamic programming (Opt~\cite{truong2020}, segments $\ge7$ days), with $\bar y$ the segment means and $\tilde W=D^{-1}W$
+from one yearly graph:
+\begin{equation}\label{eq:dp}
+c_i(a,b)=\sum_{t=a}^{b-1}\lVert y_i(t)-\bar y_i\rVert^2+\lambda\sum_j\tilde W_{ij}\sum_{t=a}^{b-1}\big\lVert\big(y_i(t)-\bar y_i\big)-\big(y_j(t)-\bar y_j\big)\big\rVert^2 .
+\end{equation}
+$\lambda=0$ is $c_{L_2}$; $\lambda=1$ adds the graph smoothness of the deviations, small inside a regime where the meter moves with its
+neighbours. Both are $c_{L_2}$ on stacked features, $O(1)$ per segment from cumulative sums. $K$: fixed, elbow, or BIC penalty
+$(p+1)\hat\sigma^2\log T$. Third variant: the $K$ largest weeks of the meter's change score $\sum_j|W_{ij}(t)-W_{ij}(t-1)|$ in the variable graph.
+
+\paragraph{Contribution 2 (multivariate time series): single-component anomalies.} The target is one component (one meter on
+one day, or one hour) that departs from its graph neighbours; anomalies of a whole group of meters (holidays, site events) are
+not targeted and should not be flagged. On day $\delta$, with $r=x-p$ the residual to the hour-of-week median profile and
+$Z^{(\delta)}$ the distances between 24-hour residual curves,
+\begin{equation}\label{eq:score}
+s_i=\big[(Z^{(\delta)}\circ\tilde W)\mathbf 1\big]_i=\underbrace{\lVert r_i-\bar r_i\rVert^2}_{\text{neighbour residual}}+\underbrace{\textstyle\sum_j\tilde W_{ij}\lVert r_j-\bar r_i\rVert^2}_{\text{neighbours' spread}},\qquad\bar r_i=\textstyle\sum_j\tilde W_{ij}r_j .
+\end{equation}
+The second term does not depend on meter $i$, so the neighbour residual keeps the first. Per-meter baselines: matrix
+profile~\cite{yeh2016} (distance to the nearest 24-hour subsequence of the meter's history, raw or z-normalised), profile
+residual $\lVert r_i\rVert^2$. For hourly outliers: AR(24) error $a_i(t)$; distance to the neighbours
+$d_i(t)=(\sum_j\tilde W_{ij}(r_i(t)-r_j(t))^2)^{1/2}$ (low smoothness); compound ``AR distance $-$ smoothness'' $z(a_i)+z(d_i)$ (robust
+z-scores); AND rule (AR flag and $z(d_i)>3$); multivariate AR (own 24 lags, neighbours at lags 0--2).
+
+% =====================================================================
+\section{Data}\label{sec:data}
+
+\textbf{GoiEner}~\cite{quesada2024}: 100 shops, hourly, 2021; no known graph, sharp daily and weekly cycles.
+\textbf{BDG2}~\cite{miller2020}: 100 buildings of 5 campuses, hourly, 2017; site and use metadata, regimes set by academic calendars.
+\textbf{METR-LA}~\cite{li2018}: 207 road sensors, 5-min speeds, 2012; structure changing within the day, road graph as reference.
+
+\begin{figure}[!ht]
+\centering
+\includegraphics[width=0.86\textwidth]{data_overview.png}
+\caption{Three meters per dataset (load / mean): one week (left), daily means over the year (right).}
+\label{fig:data}
+\end{figure}
+
+\paragraph{Diagnosis (Fig.~\ref{fig:data}, Appendix~\ref{app:prep}).} The shops are heterogeneous (coefficient
+of variation 0.5--2.1, BDG2 0.16--0.59); the STL trend~\cite{cleveland1990} holds 7\% of the variance on GoiEner, 24\% on BDG2
+(season, academic calendar); the periodogram peaks at 1 week, 1 day, 12 h, above a noise floor (periods $<3$ h) 15~dB (GoiEner)
+and 21~dB (BDG2) down; at most 2.3\% of a meter's samples are in flat runs $\ge24$ h. Meters change regime during the year
+(S28 in November) and holidays move whole groups of meters: one static graph is only valid piecewise, hence change points.
+
+\paragraph{Cleaning before computing $Z$.} Outliers: AR(24) error on the residual, $|e|>6\hat\sigma_e$
+replaced by AR interpolation (0.5\% / 0.2\% of samples). Stuck runs $\ge24$ h: AR interpolation. Trend: STL, period 168 h. Noise:
+zero-phase Butterworth low-pass, cut-off where each periodogram reaches twice the noise floor. The ranking of distances barely
+moves (Spearman 0.93 / 0.84), but 29\% / 42\% of the sparse graph's edges change, and the graph becomes more reproducible across
+halves of the year (edge F 0.68$\to$0.70, 0.71$\to$0.77). DTW gives the same $Z$ on BDG2 (Spearman 0.98, common clock) and a less
+reproducible graph on GoiEner (0.62 vs 0.70): the Euclidean distance is kept.
+
+% =====================================================================
+\section{Results}
+
+\subsection{Change points in multivariate time series}
+
+No change point is labelled in these data: the calendar (holidays, academic terms, rush hours) is the reference.
+
+\paragraph{Network.} For rebuilding held-out days of each node from its neighbours, $\ell_2$ is best on all three
+datasets (GoiEner 0.618, BDG2 0.422, METR-LA 0.540), $\ell_1$ within 0.6\%, one static graph 3--20\% worse. At that $\gamma$, $\ell_1$ does
+not segment, but its change score peaks at Holy Week, August and 1 November (shops), mid-May, early September and the winter
+break (campuses), 6--8 h and 20--21 h (roads, none at night): calendar events never given to the model (Appendix~\ref{app:cp}).
+With one graph per weekday (BDG2), the graph changes every day without the prior; at $\gamma=3$, 26 change days remain, at the
+starts and ends of terms, spring break and August, but the graphs are denser (19 edges/node instead of 6).
+
+\begin{figure}[!ht]
+\centering
+\includegraphics[width=0.84\textwidth]{cp_dp_meters.png}
+\caption{Six change points per method, shop S78 (left) and BDG2 Hog\_services\_Adrianna (right), segments in alternating colours with their means. Rows:
+variable graph (grey: node change score), DP with graph smoothness ($\lambda=1$), DP with $c_{L_2}$ ($\lambda=0$). Dark ticks: holidays.}
+\label{fig:dp}
+\end{figure}
+
+\paragraph{One meter (Fig.~\ref{fig:dp}).} All three methods find the large regime changes (S78's near shutdown in September;
+Hog\_services\_Adrianna's rise in February, drop in March, rise in October). With and without smoothness, 50--67\% of the change
+points coincide ($\pm7$ days); they differ on events of the meter alone (S78's low days around 1 March are segmented only by
+$c_{L_2}$). The variable graph agrees with each DP on 33--67\% and reacts to a change of \emph{which} meters a meter resembles, not of
+its level. The elbow gives 1--4 change points, BIC 4--12: daily curves are not i.i.d.\ within a regime, so BIC over-segments.
+
+\begin{table}[!ht]
+\centering\footnotesize
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{3.1cm} >{\raggedright\arraybackslash}p{4.2cm} >{\raggedright\arraybackslash}X@{}}
+\toprule
+variant & detects & relevant when \\
+\midrule
+$\ell_2$ coupling & slow drift of the network & tracking, prediction, few samples per window \\
+fused $\ell_1$, weekly graphs & joint change points of the network & structure constant over weeks to months (terms, holidays) \\
+fused $\ell_1$, daily graphs & change days & long regimes, few samples per graph (TV denoises); large $\gamma$ \\
+DP, $c_{L_2}$ & level and shape changes of one meter & piecewise-stationary meter; any event of the meter \\
+DP, $c_{L_2}$ + smoothness & changes relative to the neighbours & regime changes, ignoring events the meter shares or does alone \\
+variable graph, node score & change of the meter's neighbours & relational change at constant level \\
+\bottomrule
+\end{tabularx}
+\caption{Change-point variants and when each one is relevant.}
+\label{tab:cp}
+\end{table}
+
+\subsection{Single-component anomalies in multivariate time series}
+
+\paragraph{Injected anomalies} (one meter on one day: spike, level, flattened day, clock shift, night load, copied day; 4\% of
+test meter-days). The
+neighbour residual ranks best (Table~\ref{tab:anom}); dropping the neighbours' spread of~\eqref{eq:score} raises the AP from 0.083 to
+0.101 and from 0.160 to 0.219. It ties the raw matrix profile on AP, and they see different anomalies: the matrix profile catches
+spikes (recall 0.93 on BDG2 at 1\% false positives), the graph level changes, clock shifts (0.21 vs 0.02) and
+copied days. Events shared by all meters are group anomalies, not targets: the graph scores stay quiet on them, since a meter that
+moves with its neighbours is not anomalous.
+
+\begin{table}[!ht]
+\centering\footnotesize
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+& \multicolumn{3}{c}{GoiEner} & \multicolumn{3}{c}{BDG2}\\
+\cmidrule(lr){2-4}\cmidrule(l){5-7}
+score & AUC & AP & events & AUC & AP & events\\
+\midrule
+neighbour residual (graph) & \textbf{0.684} & 0.101 & \textbf{0.7\%} & \textbf{0.785} & 0.219 & 6.6\% \\
+row of $Z\circ\tilde W$ & 0.660 & 0.083 & 0.8\% & 0.756 & 0.160 & 8.6\% \\
+matrix profile, raw / z-norm & 0.623 / 0.527 & \textbf{0.117} / 0.068 & 5.7 / 6.8\% & 0.643 / 0.567 & \textbf{0.221} / 0.083 & 22.8 / \textbf{2.7}\% \\
+profile residual & 0.662 & 0.086 & 4.2\% & 0.698 & 0.108 & 17.8\% \\
+\bottomrule
+\end{tabular}
+\caption{Single-component anomalies at severity 2 (random AP 0.04). Events: share of meters flagged on injected group events
+(all meters), at the threshold giving 1\% false positives on ordinary days; lower is better.}
+\label{tab:anom}
+\end{table}
+
+\paragraph{Hourly single-component outliers: is smoothness enough?} AR and multivariate AR flag 0.4--0.6\% of the hours, mostly the same (Jaccard
+0.69--0.72). The distance to the neighbours $d$ agrees weakly with the multivariate error (Spearman 0.51 / 0.22): it is an
+instantaneous disagreement, without dynamics, so smoothness alone does not measure the distance to the multivariate structure.
+It captures what both AR models miss, shared events: on BDG2, 33\% of the AR flags are hours where the neighbours deviate too,
+18\% for the compound score, 0\% for the AND rule. Removing the compound outliers gives the most reproducible BDG2 graph (split F
+0.71$\to$0.75), AR the most on GoiEner (cluster ARI 0.58$\to$0.83).
+
+\paragraph{Conclusion.} On these multivariate time series, smoothness holds piecewise in time, and its failures are
+information: calendar-aligned change points, and single-component anomaly scores that complement per-meter methods and ignore
+group events. Limits: no ground truth on real data (calendar, injected anomalies), coarse grids, one year per dataset.
+
+% =====================================================================
+\begin{thebibliography}{99}\small
+\bibitem{kalofolias2016} V.~Kalofolias. How to learn a graph from smooth signals. \emph{AISTATS}, 2016.
+\bibitem{dong2016} X.~Dong, D.~Thanou, P.~Frossard, P.~Vandergheynst. Learning Laplacian matrix in smooth graph signal representations. \emph{IEEE Trans.\ Signal Process.}, 2016.
+\bibitem{komodakis2015} N.~Komodakis, J.-C.~Pesquet. Playing with duality: an overview of recent primal--dual approaches for solving large-scale optimization problems. \emph{IEEE Signal Process.\ Mag.}, 2015.
+\bibitem{kalofolias2017} V.~Kalofolias, A.~Loukas, D.~Thanou, P.~Frossard. Learning time varying graphs. \emph{ICASSP}, 2017.
+\bibitem{rudin1992} L.~Rudin, S.~Osher, E.~Fatemi. Nonlinear total variation based noise removal algorithms. \emph{Physica D}, 1992.
+\bibitem{truong2020} C.~Truong, L.~Oudre, N.~Vayatis. Selective review of offline change point detection methods. \emph{Signal Processing}, 2020.
+\bibitem{yeh2016} C.-C.~M.~Yeh et al. Matrix profile I: all pairs similarity joins for time series. \emph{ICDM}, 2016.
+\bibitem{sakoe1978} H.~Sakoe, S.~Chiba. Dynamic programming algorithm optimization for spoken word recognition. \emph{IEEE Trans.\ ASSP}, 1978.
+\bibitem{cleveland1990} R.~B.~Cleveland, W.~S.~Cleveland, J.~E.~McRae, I.~Terpenning. STL: a seasonal-trend decomposition procedure based on loess. \emph{J.\ Official Statistics}, 1990.
+\bibitem{quesada2024} C.~Quesada, L.~Astigarraga, C.~Merveille, C.~E.~Borges. An electricity smart meter dataset of Spanish households: insights into consumption patterns. \emph{Scientific Data}, 2024.
+\bibitem{miller2020} C.~Miller et al. The Building Data Genome Project 2, energy meter data from the ASHRAE Great Energy Predictor III competition. \emph{Scientific Data}, 2020.
+\bibitem{li2018} Y.~Li, R.~Yu, C.~Shahabi, Y.~Liu. Diffusion convolutional recurrent neural network: data-driven traffic forecasting. \emph{ICLR}, 2018.
+\end{thebibliography}
+
+% =====================================================================
+\clearpage
+\appendix
+\section{Appendix}
+
+\FloatBarrier
+\subsection{Reproduction of the article}\label{app:repro}
+\textbf{Artificial graphs} (section 6.1): 4 graph types $\times$ 3 filters $\times$ 20 draws, $m=100$, 10\% noise, best value of each
+metric over a parameter grid. Same winner as Table~2 of the article in 48/60 cells ($n=1000$ signals) and 49/60 ($n=100$); model
+(12) wins 51/60. Edge F, Tikhonov filter, model (12) / Dong et al.~\cite{dong2016} / Gaussian kernel: 0.93 / 0.92 / 0.77 on random
+geometric graphs, 0.94 / 0.86 / 0.51 on Erd\H{o}s--R\'enyi, 0.85 / 0.70 / 0.38 on Barab\'asi--Albert. \textbf{Real graphs} (section
+6.2): best USPS clustering error 0.18 vs 0.23 (article: 0.24 / 0.25); at 6 edges/node no isolated node for model (12), 101 for
+Dong et al.\ (COIL-20: 0 vs 77). MNIST 1 vs 2: Dong et al.\ has the lower miss rate (0.008 vs 0.031) but leaves up to 43\% of
+the nodes unclassifiable. Algorithm~1 at $m=1001$: 883 iterations, 21~s (article: 218, 5~s).
+
+\FloatBarrier
+\subsection{Priors and online updates}\label{app:online}
+\textbf{Priors.} With 1--4 weeks of data, the graph of earlier weeks as prior lowers the error of rebuilding a hidden meter
+from its neighbours by 8--13\% on BDG2 and 2\% on GoiEner; metadata (site distance, building use) as distances only 2--3\%.
+\textbf{Online} (Fig.~\ref{fig:online}): with forgetting ($\lambda=1-1/28$), the next-day error is 0.669 / 0.557 (GoiEner / BDG2),
+against 0.755 / 0.714 for the graph of the warm-up weeks and 0.704 / 0.626 for a cumulative graph. $K=100$ warm-started
+iterations stay within 4\% / 9\% of the batch graph with the same error, in 10~ms per day instead of 230--440~ms. The measured
+steps $\lVert w^\star_t-w^\star_{t-1}\rVert$ stay below 9\% of bound~\eqref{eq:bound}; $\gamma=10\beta$ reduces the daily edge churn from
+0.041 to 0.028.
+\begin{figure}[!ht]
+\centering
+\includegraphics[width=0.93\textwidth]{online_updates.png}
+\caption{Online updates. Left: distance to the batch graph for $K$ warm-started iterations. Middle: next-day error. Right:
+measured step against the bound~\eqref{eq:bound}. Top GoiEner, bottom BDG2.}
+\label{fig:online}
+\end{figure}
+
+\FloatBarrier
+\subsection{One graph per segment or one graph}
+Averaging graphs learnt on segments (1 day to 13 weeks) is never better than one graph on $z=\sum_sz^{(s)}$ at equal sparsity
+(error 0.629 vs 0.626--0.637 on GoiEner, 0.537 vs 0.547--0.571 on BDG2); thresholded averages isolate up to 14 meters, and only
+the single graph recovers the BDG2 sites (ARI 0.27 vs $\le0.18$). 1-day segments cost 9000--10000~s of solver time, the single
+graph 7--8~s. Segment graphs show the variation (Fig.~\ref{fig:weekly}): a week shares only 20--50\% of its edges with the yearly
+graph, with dips at Holy Week and in August. This is what motivated the joint models of Section~2.
+\begin{figure}[!ht]
+\centering
+\includegraphics[width=0.93\textwidth]{weekly_graphs.png}
+\caption{Edge F between weekly graphs (left, middle) and between each week and the yearly graph (right).}
+\label{fig:weekly}
+\end{figure}
+
+\FloatBarrier
+\subsection{Time-varying smoothness}
+If window $t$ has smoothness $\theta_t$, the substitution $w=u/\theta_t$ gives model~\eqref{eq:model} with $\beta_t=\beta/\theta_t^2$: a
+smooth period calls for a sparser graph. With a prior label $r_t=\pm1$ (smooth or rough period), $\log\beta_t=\log\beta_0+\kappa(r_t-\bar r)$
+in~\eqref{eq:joint}, with rough periods fixed in advance (holidays and breaks for GoiEner and BDG2, rush hours for METR-LA). At
+equal sparsity a constant $\beta$ is as good as the calendar prior and a prior estimated from the data (Fig.~\ref{fig:tvbeta}): the
+best $\beta$ is the same in rough and ordinary weeks (Spearman with a smoothness index 0.19 / 0.10), since the rough periods change
+the structure itself, not how smooth the signals are on it. On METR-LA the $\beta$ that best recovers the road graph varies with
+the hour (0.01 at night, up to 0.8 in the afternoon), but the a priori label (rush hours smooth) is contradicted by the data. A
+confidence per window, $z=\sum_tc_tz_t/\sum_tc_t$, changes the error by at most 0.001 on GoiEner and BDG2.
+\begin{figure}[!ht]
+\centering
+\includegraphics[width=0.93\textwidth]{tv_beta_real.png}
+\caption{Time-varying smoothness, one graph per week: test error against sparsity for a constant $\beta$, the calendar prior
+and a prior estimated from the data ($\gamma=0$).}
+\label{fig:tvbeta}
+\end{figure}
+
+\FloatBarrier
+\subsection{Preprocessing}\label{app:prep}
+On GoiEner (notebook 10), DTW is more robust than the Euclidean distance to clock offsets between meters (edge F 0.86--0.92 vs
+0.48 at $\pm1$~h) and less to white noise (0.85 vs 0.91). Used as a Gaussian Markov field prior on the residuals, the learnt
+graph restores missing or noisy readings 5--9\% better than the hour-of-week profile. Detrending removes the seasonal level
+shared by the buildings of a campus: the cleaned graph agrees less with the sites (ARI 0.22$\to$0.16) and groups buildings by
+daily and weekly shape.
+\begin{figure}[!ht]
+\centering
+\includegraphics[width=\textwidth]{data_spectra.png}
+\includegraphics[width=\textwidth]{cleaning.png}
+\caption{Top: median periodogram and noise floor; the meters with the most stuck samples. Bottom: one meter per dataset,
+raw, repaired and cleaned (flagged outliers in red); STL trend; median periodogram before and after cleaning.}
+\end{figure}
+\begin{figure}[!ht]
+\centering
+\includegraphics[width=\textwidth]{z_raw_clean_dtw.png}
+\caption{The input of the algorithm: $z_{ij}$ raw vs cleaned and Euclidean vs DTW, 4950 pairs of meters.}
+\end{figure}
+
+\FloatBarrier
+\subsection{Change points}\label{app:cp}
+Weekly change scores of the $\ell_1$ and $\ell_2$ couplings (Fig.~\ref{fig:cpweekly}): both peak at the same weeks and hours.
+Daily graphs on BDG2 (Fig.~\ref{fig:cpdaily}): without the prior every weekday changes; the 26 change days at $\gamma=3$ coincide
+with visible changes of the site loads. Dynamic programming (Fig.~\ref{fig:elbow}): the cost drops sharply for the first 1--4
+change points, then slowly. With the smoothness term it drops less, since the neighbours' part of the cost is not explained by
+the meter's own segment means.
+\begin{figure}[!ht]
+\centering
+\includegraphics[width=0.8\textwidth]{cp_real_weekly.png}
+\caption{Change score of the weekly graphs ($\ell_1$ and $\ell_2$ couplings at the $\gamma$ best for prediction). Grey: holidays and
+breaks. METR-LA: one window per hour of the weekday.}
+\label{fig:cpweekly}
+\end{figure}
+\begin{figure}[!ht]
+\centering
+\includegraphics[width=0.8\textwidth]{cp_daily_tv.png}
+\caption{BDG2, one graph per weekday. Top: change score along the $\gamma$ path. Middle: $\gamma=3$, 26 change days (red). Bottom:
+daily load of each site with the change days.}
+\label{fig:cpdaily}
+\end{figure}
+\begin{figure}[!ht]
+\centering
+\includegraphics[width=\textwidth]{cp_elbow.png}
+\caption{Dynamic programming: cost against the number of change points, with and without the smoothness term.}
+\label{fig:elbow}
+\end{figure}
+
+\FloatBarrier
+\subsection{Anomalies and outliers}\label{app:anom}
+The quantity $\lVert Z\circ W\rVert$ asked for loses about a quarter of the neighbour residual's average precision, because of the
+neighbours' spread in~\eqref{eq:score}. For hourly outliers, the compound score must use $d$ and not the squared variation $v=d^2$:
+the robust z-scores of $v$ reach $10^3$ and the compound score becomes $v$ alone. The compound score uses the graph of the raw
+data, so it is partly circular; the AR score does not use the graph.
+\begin{figure}[!ht]
+\centering
+\includegraphics[width=\textwidth]{anomaly_severity.png}
+\includegraphics[width=\textwidth]{anomaly_shared_events.png}
+\caption{Top: average precision and recall at 1\% false positives against severity. Bottom: share of meters flagged on
+shared events (injected events, public holidays).}
+\end{figure}
+\begin{figure}[!ht]
+\centering
+\includegraphics[width=\textwidth]{outliers_ar_smoothness.png}
+\caption{Hourly outliers. AR error (left) and distance to the neighbours (middle) against the multivariate AR error; right: an AR
+flag rejected by the compound score, with the meter's graph neighbours in grey.}
+\end{figure}
+
+\FloatBarrier
+\end{document}

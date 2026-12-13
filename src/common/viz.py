@@ -22,7 +22,7 @@ def _edges(ax, w, P, cmap, rel_tol, lw_max=5.0, wmax=None):
     vals = w[keep]
     if not segs:
         return None
-    order = np.argsort(vals)                       # weak edges drawn first
+    order = np.argsort(vals)
     lc = LineCollection([segs[o] for o in order], cmap=cmap,
                         norm=plt.Normalize(0.0, wmax),
                         linewidths=0.6 + lw_max * vals[order] / wmax, zorder=1)

@@ -1,4 +1,3 @@
-"""Shared loading and graph helpers for notebooks 11-13 (GoiEner shops and the BDG2 subset)."""
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Optional
@@ -15,7 +14,7 @@ EXT = ROOT / "data" / "real" / "extension"
 FILES = {"goiener": (EXT / "goiener_2021_100_CNAE47_candidats.csv", None),
          "bdg2": (EXT / "bdg2" / "bdg2_2017_100_electricity.csv",
                   EXT / "bdg2" / "bdg2_2017_100_metadata.csv")}
-TEST_WEEKS = np.arange(3, 52, 4)          # held out, as in notebook 10
+TEST_WEEKS = np.arange(3, 52, 4)
 EPS, MAX_ITER = 1e-6, 30_000
 
 
@@ -23,12 +22,12 @@ EPS, MAX_ITER = 1e-6, 30_000
 class Meters:
     name: str
     names: np.ndarray
-    X_raw: np.ndarray          # (m, T) original units
-    X: np.ndarray              # standardised with training-week statistics
+    X_raw: np.ndarray
+    X: np.ndarray
     mu: np.ndarray
     sd: np.ndarray
     week: np.ndarray
-    how: np.ndarray            # hour of the week, 0 = Monday 00:00
+    how: np.ndarray
     is_train: np.ndarray
     meta: Optional[pd.DataFrame]
 
@@ -87,7 +86,6 @@ def describe(w):
 
 
 def solve(z, beta, gamma=0.0, w0=None, start=None, eps=EPS, max_iter=MAX_ITER):
-    # model (12) + gamma ||w - w0||^2  ==  model (12) on (z - gamma w0, beta + gamma)
     zt = z if (w0 is None or gamma == 0) else z - gamma * w0
     ws, ds = (None, None) if start is None else start
     w, d, it = gl.fbf_primal_dual(zt, 1.0, beta + gamma, nodes_of(z), max_iter=max_iter,
@@ -96,7 +94,6 @@ def solve(z, beta, gamma=0.0, w0=None, start=None, eps=EPS, max_iter=MAX_ITER):
 
 
 def fbf_steps(z, beta, w, d, K):
-    # K iterations of Algorithm 1 (alpha = 1) from the state (w, d); p is the sparse feasible iterate (step 5)
     op = gl.as_op(nodes_of(z))
     g = 0.9 / (2.0 * beta + op.norm)
     p = np.maximum(w, 0.0)
@@ -112,8 +109,6 @@ def fbf_steps(z, beta, w, d, K):
 
 
 def fbf_windows(Z, betas, gamma=0.0, eps=EPS, max_iter=MAX_ITER, check_every=10):
-    # Algorithm 1 on all windows at once (alpha = 1):
-    # sum_t [2 z_t'w_t - 1'log(S w_t) + beta_t ||w_t||^2] + gamma sum_t ||w_t - w_{t-1}||^2
     T, E = Z.shape
     m = nodes_of(Z[0])
     i, j = np.triu_indices(m, k=1)
@@ -135,7 +130,7 @@ def fbf_windows(Z, betas, gamma=0.0, eps=EPS, max_iter=MAX_ITER, check_every=10)
     if gamma and T > 1:
         g = 0.9 / (b2.max() + 8.0 * gamma + np.sqrt(2.0 * (m - 1)))
     else:
-        g = 0.9 / (b2 + np.sqrt(2.0 * (m - 1)))     # independent windows: one step per window
+        g = 0.9 / (b2 + np.sqrt(2.0 * (m - 1)))
     W, Dv, Z2 = np.zeros((T, E)), np.zeros((T, m)), 2.0 * g * Z
     for it in range(max_iter):
         A = grad(W)
@@ -149,7 +144,7 @@ def fbf_windows(Z, betas, gamma=0.0, eps=EPS, max_iter=MAX_ITER, check_every=10)
         A = grad(Dl)
         A += St(Dv - Pb)
         A *= g
-        A += P                                  # W - Y + Q, with Y and Q linear in (W, P)
+        A += P
         D_new = Pb - g * Sw(Dl)
         if it > 1 and it % check_every == 0 and np.linalg.norm(A - W) <= eps * np.linalg.norm(W) \
                 and np.linalg.norm(D_new - Dv) <= eps * np.linalg.norm(Dv):
@@ -159,8 +154,6 @@ def fbf_windows(Z, betas, gamma=0.0, eps=EPS, max_iter=MAX_ITER, check_every=10)
 
 
 def fbf_windows_l1(Z, betas, gamma, eps=EPS, max_iter=MAX_ITER, check_every=10):
-    # Algorithm 1 with a second dual variable for the fused-l1 term (alpha = 1):
-    # sum_t [2 z_t'w_t - 1'log(S w_t) + beta_t ||w_t||^2] + gamma sum_t ||w_t - w_{t-1}||_1
     T, E = Z.shape
     m = nodes_of(Z[0])
     i, j = np.triu_indices(m, k=1)
@@ -197,7 +190,6 @@ def fbf_windows_l1(Z, betas, gamma, eps=EPS, max_iter=MAX_ITER, check_every=10):
 
 
 def at_density(z, target=6.0, gamma=0.0, w0=None, lo=1e-6, hi=1e3, n_iter=22):
-    # bisection on log(beta) with converged solves; density grows with beta
     def run(b, start=None):
         w, d, _ = solve(z, b, gamma, w0, start)
         return w, d, density(w)
@@ -246,7 +238,6 @@ LAMBDAS = [1e-3, 1e-2, 3e-2, 0.1, 0.3, 1.0, 3.0]
 
 
 def outage_rmse(M, Wm, P=None, eval_mask=None, val_hours=300, seed=7):
-    # each meter hidden in turn (default: test weeks), rebuilt from its neighbours' deviations
     P = profile(M) if P is None else P
     eval_mask = M.is_test if eval_mask is None else eval_mask
     R = M.X - P[:, M.how]
@@ -264,8 +255,6 @@ def profile_rmse(M, P=None):
 
 
 def load_metr_la(seed_split=4):
-    # METR-LA (DCRNN): 207 loop detectors, 5-min speeds, Mar-Jun 2012; weekdays only.
-    # 0 = missing; network-wide outages dropped, short gaps interpolated, the rest filled by the time-of-day median.
     import h5py
     d = EXT / "metr_la"
     with h5py.File(d / "metr-la.h5", "r") as f:
@@ -302,7 +291,6 @@ def load_metr_la(seed_split=4):
 
 
 def weekly_windows(M, seed=0):
-    # one window per ISO week; per week one validation day and one test day held out
     rng = np.random.default_rng(seed)
     held = np.array([rng.choice(7, 2, replace=False) for _ in range(52)])
     dow = np.arange(M.X.shape[1]) // 24 % 7
@@ -315,7 +303,6 @@ def weekly_windows(M, seed=0):
 
 
 def metr_windows(L, hours=2):
-    # one window per block of `hours` hours of the weekday, pooled over the fit days
     w = L["tod"] // (12 * hours)
     held = L["val"] | L["test"]
     return dict(R=L["R"][:, held], win=w[held], val=L["val"][held], te=L["test"][held], road=gl.W_to_vec(L["road"]),
@@ -323,7 +310,6 @@ def metr_windows(L, hours=2):
 
 
 def window_scores(S, Ws, lams=(0.01, 0.1, 0.3, 1.0)):
-    # outage RMSE on the held-out hours of each window with that window's graph; lambda chosen on validation
     T = len(S["Z"])
 
     def mse(mask):
@@ -347,7 +333,6 @@ def window_scores(S, Ws, lams=(0.01, 0.1, 0.3, 1.0)):
 
 
 def dtw_sq_banded(Xs, band=3):
-    # squared-cost DTW between all pairs of rows, Sakoe-Chiba band (notebook 10); returns the upper-triangle vector
     ms, n = Xs.shape
     I, J = np.triu_indices(ms, k=1)
     K = 2 * band + 1

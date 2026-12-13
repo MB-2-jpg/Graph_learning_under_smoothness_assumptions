@@ -6,14 +6,11 @@ import numpy as np
 
 __all__ = [
     "EDGE_TOL",
-    # artificial data
     "rescale_to", "relative_error", "edge_errors", "degree_errors",
     "f_measure", "best_threshold_f_measure", "artificial_metrics",
     "ARTIFICIAL_METRICS", "best_parameter_per_metric",
-    # real data
     "density", "connectivity", "clustering_error", "subsample_digits",
     "spectral_clustering_error", "label_propagation_error", "real_data_metrics",
-    # baselines / graph construction
     "gaussian_kernel_weights", "knn_graph", "tune_param_for_density",
 ]
 
@@ -80,7 +77,6 @@ def artificial_metrics(w: np.ndarray, w0: np.ndarray, m: int,
     return out
 
 
-#: metric name -> True if bigger is better
 ARTIFICIAL_METRICS: Dict[str, bool] = {
     "F-measure": True, "edge l-1": False, "edge l-2": False,
     "degree l-1": False, "degree l-2": False,
@@ -149,9 +145,9 @@ def spectral_clustering_error(W: np.ndarray, labels: np.ndarray,
 
     L = np.diag(W.sum(1)) - W
     _, U = np.linalg.eigh(L)
-    E = U[:, :k]                                  # k smallest eigenvectors
+    E = U[:, :k]
     nrm = np.linalg.norm(E, axis=1, keepdims=True)
-    E = E / np.maximum(nrm, _EPS)                 # Ng et al.: unit-norm rows
+    E = E / np.maximum(nrm, _EPS)
 
     seeds = np.random.default_rng(rng).integers(0, 2 ** 31 - 1, size=n_runs)
     errs = [clustering_error(labels,
@@ -195,13 +191,12 @@ def label_propagation_error(W: np.ndarray, labels: np.ndarray,
         pred[is_lab] = labels[is_lab]
         done[is_lab] = True
 
-        # a component is usable only if it holds at least one labeled node
         for c in np.unique(comp):
             nodes = np.flatnonzero(comp == c)
             lab_c = nodes[is_lab[nodes]]
             unl_c = nodes[~is_lab[nodes]]
             if unl_c.size == 0 or lab_c.size == 0:
-                continue                              # nothing to do / hopeless
+                continue
             Y = np.zeros((lab_c.size, classes.size))
             Y[np.arange(lab_c.size), np.searchsorted(classes, labels[lab_c])] = 1.0
             Luu = L[np.ix_(unl_c, unl_c)]
@@ -214,7 +209,7 @@ def label_propagation_error(W: np.ndarray, labels: np.ndarray,
             done[unl_c] = True
 
         test = ~is_lab
-        bad = test & ~done                            # unclassifiable
+        bad = test & ~done
         scored = test & ~bad
         unclassifiable.append(int(bad.sum()))
         miss.append(float(np.mean(pred[scored] != labels[scored]))
@@ -312,13 +307,13 @@ def tune_param_for_density(z: np.ndarray, m: int, target_density: float,
 
     lo, hi = bracket
     _, d_lo = solve_for(lo)
-    for _ in range(4):                             # widen until lo is sparse enough
+    for _ in range(4):
         if d_lo <= target_density:
             break
         lo /= 100.0
         _, d_lo = solve_for(lo)
     _, d_hi = solve_for(hi)
-    for _ in range(4):                             # widen until hi is dense enough
+    for _ in range(4):
         if d_hi >= target_density:
             break
         hi *= 100.0
@@ -334,7 +329,7 @@ def tune_param_for_density(z: np.ndarray, m: int, target_density: float,
 
     w, dens = None, d_hi
     for _ in range(n_iter):
-        mid = np.sqrt(lo * hi)                     # bisect in log scale
+        mid = np.sqrt(lo * hi)
         w, dens = solve_for(mid)
         if dens < target_density:
             lo = mid
@@ -362,10 +357,9 @@ def demo_artificial(n_grid: int = 25, n: int = 1000, m: int = 100, seed: int = 0
           f"density {density(W0):.2f} edges/node")
     print("=" * 78)
 
-    # one free parameter per model is enough (Propositions 2 and 3)
-    betas = np.logspace(-2, 2, n_grid)             # model (12): alpha = 1, vary beta
-    alphas = np.logspace(-4, 0, n_grid)            # model (14): s = m, vary alpha
-    sigmas = np.logspace(-1, 1, n_grid)            # baseline eq. (11): vary sigma
+    betas = np.logspace(-2, 2, n_grid)
+    alphas = np.logspace(-4, 0, n_grid)
+    sigmas = np.logspace(-1, 1, n_grid)
 
     ours = gl.run_grid_parallel(z, [1.0] * n_grid, betas, m, model="log",
                                 eps=1e-6, max_iter=20_000, return_W=False)
