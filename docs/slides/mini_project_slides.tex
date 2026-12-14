@@ -184,26 +184,27 @@ Nettoyage avant de calculer Z : valeurs aberrantes par AR, compteurs bloqués, t
     \min_{w_1..w_T\ge0}\ \sum_t\Big[2z_t^\top w_t-\mathbf 1^\top\log(Sw_t)+\beta\lVert w_t\rVert^2\Big]+\gamma\sum_t\phi(w_t-w_{t-1})
   \]
   \begin{columns}[T]
-    \begin{column}{0.48\textwidth}
+    \begin{column}{0.44\textwidth}
       \textbf{$\phi=\lVert\cdot\rVert^2$ ($\ell_2$ coupling)}
       \begin{itemize}\small\setlength\itemsep{1pt}
-        \item the prior term between neighbouring windows
+        \item many small changes are cheap
         \item the graph \alert{drifts slowly}
       \end{itemize}
     \end{column}
-    \begin{column}{0.48\textwidth}
-      \textbf{$\phi=\lVert\cdot\rVert_1$ (fused $\ell_1$ = total variation)}
+    \begin{column}{0.52\textwidth}
+      \textbf{$\phi=\lVert\cdot\rVert_1$ (fused $\ell_1$)}: $\ \gamma\sum_t\sum_e\lvert w_{t,e}-w_{t-1,e}\rvert$
       \begin{itemize}\small\setlength\itemsep{1pt}
-        \item like $\lVert\nabla I\rVert_1$ in image denoising
-        \item most edges exactly constant: graph \alert{piecewise constant}
-        \item one more dual variable, prox = clip to $[-\gamma,\gamma]$
+        \item a lasso on the \alert{changes}: most $w_{t,e}-w_{t-1,e}=0$ exactly
+        \item a jump costs its size, not its square: a few large jumps are cheap
+        \item graph \alert{piecewise constant} in time (total variation, as $\lVert\nabla I\rVert_1$ in image denoising)
       \end{itemize}
     \end{column}
   \end{columns}
   \vspace{0.4em}
-  \small Change score $c_t=\lVert w_t-w_{t-1}\rVert_1/\operatorname{mean}\lVert w\rVert_1$. Windows: weeks, single days (TV also denoises 24-sample graphs), hours of the weekday.
+  \centering
+  change points $=$ windows where the graph moves: $\quad c_t=\dfrac{\lVert w_t-w_{t-1}\rVert_1}{\operatorname{mean}_s\lVert w_s\rVert_1}$
 \end{frame}
-\note{Un graphe par fenêtre, appris conjointement. Avec l2 le graphe dérive lentement ; avec l1 sur les différences, c'est la variation totale comme en débruitage d'images : la plupart des arêtes restent exactement constantes, le graphe est constant par morceaux et les ruptures sont les fenêtres où il bouge. (~50 s)}
+\note{Un graphe par fenêtre, appris conjointement, avec un terme qui pénalise la variation du graphe entre deux fenêtres. Avec la norme l2 au carré, beaucoup de petits changements coûtent peu : le graphe dérive lentement. Avec la norme l1, on pénalise la valeur absolue du changement de chaque arête, comme le lasso : la plupart des changements deviennent exactement nuls, donc la plupart des arêtes ne bougent pas d'une fenêtre à l'autre, tandis qu'un grand saut ne coûte que sa taille. Le graphe devient constant par morceaux, comme une image débruitée par variation totale, et les ruptures sont les fenêtres où il bouge : on les lit sur le score c t. Côté algorithme, une variable duale de plus, dont le proximal est une simple troncature. Fenêtres : semaines, jours (où la variation totale débruite aussi des graphes appris sur 24 points), heures de la journée. (~1 min)}
 
 % ---------------------------------------------------------------
 \begin{frame}{Network change points on real data}
@@ -279,18 +280,21 @@ Sur six types d'anomalies injectées dans des compteurs réels, il a la meilleur
 Sur la figure : les événements partagés par tous les compteurs sont des anomalies de groupe, pas des cibles. Le graphe reste silencieux, 0,7 à 1,2 \% des commerces signalés contre 4 à 7 \% pour les scores par compteur, et 18 \% les jours fériés. (~1 min)}
 
 % ---------------------------------------------------------------
-\begin{frame}{Single-component hourly outliers: is smoothness enough?}
-  \[
-    a_i(t)=\lvert e^{\mathrm{AR}}_i(t)\rvert,\qquad d_i(t)=\Big(\textstyle\sum_j\tilde W_{ij}\big(r_i(t)-r_j(t)\big)^2\Big)^{1/2},\qquad z(a_i)+z(d_i)
-  \]
+\begin{frame}{Single-component hourly anomalies: is graph smoothness enough?}
+  \vspace{-0.4em}
+  \begin{gather*}
+    s^\lambda_i(t)=\underbrace{\tilde e_i(t)^2}_{\text{univariate AR}}+\lambda\underbrace{\textstyle\sum_j\tilde W_{ij}\big(\tilde e_i(t)-\tilde e_j(t)\big)^2}_{\text{graph smoothness}}
+    \qquad\text{vs}\qquad
+    u_i(t)=\frac{(\Theta v(t))_i}{\sqrt{\Theta_{ii}}}\\
+    v:\ \text{univariate or joint AR innovations},\qquad \Theta=aI+bL\ \text{(graph)}\ \text{or free}
+  \end{gather*}
   \centering
-  \includegraphics[width=0.47\textwidth]{outliers_scatter.png}
-
-  {\footnotesize $a_i$ (left), $d_i$ (right) vs multivariate AR error; top GoiEner, bottom BDG2}
+  \includegraphics[width=0.9\textwidth]{ar_smoothness_lambda.png}
 \end{frame}
-\note{Trois détecteurs de valeurs aberrantes horaires : l'erreur de l'AR(24) du compteur, le score composé « distance AR moins lissité », et un AR multivarié avec les voisins.
-L'AR et l'AR multivarié signalent presque les mêmes heures (Jaccard 0,7) : les retards propres dominent. Réponse à la question : non, la lissité ne suffit pas. La distance aux voisins ne corrèle que faiblement avec l'erreur multivariée (Spearman 0,51 et 0,22) : c'est un désaccord instantané, sans dynamique.
-Mais elle voit ce que les modèles AR ratent, les événements partagés : sur BDG2, 33 \% des signalements AR sont des heures où les voisins dévient aussi, 18 \% pour le score composé, 0 \% pour la règle ET. (~50 s)}
+\note{Question : ajouter un terme de lissité sur le graphe à l'écart d'un AR univarié suffit-il à caractériser les anomalies d'une composante d'une série multivariée ? On compare à l'écart d'un modèle AR joint, un VAR sur tous les compteurs, lu conditionnellement aux autres compteurs à la même heure. Le lien : un champ de Markov gaussien sur le graphe, de précision a I plus b L, a pour énergie exactement l'écart plus le terme de lissité.
+On injecte cinq types d'anomalies dans un seul compteur : pic, changement de niveau, compteur bloqué, décalage de 3 heures, copie de la semaine précédente, plus des événements de groupe qui ne sont pas des cibles.
+Sur la figure, en bleu, l'AP en fonction de lambda : le terme de lissité n'aide pas (lambda optimal 0 sur GoiEner, gain de 0,001 sur BDG2). Les lignes : conditionnel aux voisins du graphe 0,042 et 0,057 ; à tous les compteurs 0,043 et 0,063 ; AR joint conditionnel 0,050 et 0,079, le meilleur. La précision du graphe ne capture que 23 à 24 \% du gain de vraisemblance de la précision libre.
+Réponse : non, la lissité ne suffit pas. Elle voit l'accord avec quelques voisins à la même heure, pas les retards croisés ni les dépendances hors du graphe. Son seul apport : moins de fausses alarmes sur les événements de groupe (2 à 5 \% contre 13 à 25 \%). (~1 min)}
 
 % ---------------------------------------------------------------
 \begin{frame}{Conclusions}
@@ -308,7 +312,7 @@ Mais elle voit ce que les modèles AR ratent, les événements partagés : sur B
       \textbf{Limits}
       \begin{itemize}\small
         \item[\con] exact segmentation and best graphs at different $\gamma$
-        \item[\con] smoothness $\neq$ distance to the multivariate structure
+        \item[\con] graph smoothness $<$ joint AR for hourly single-component anomalies
         \item[\con] no ground-truth graph or labelled anomalies on real data
         \item[\con] one year per dataset, coarse grids
       \end{itemize}

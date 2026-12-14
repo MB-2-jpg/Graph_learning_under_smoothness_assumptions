@@ -8,7 +8,7 @@ paper's experiments, then change-point detection and single-component anomaly de
 |---|---|
 | `src/common/` | Algorithm 1 (model 12) and Algorithm 2 (Dong et al.), metrics, plotting helpers |
 | `src/artificial/`, `src/real/`, `run/`, `config/` | pipelines of sections 6.1 and 6.2 |
-| `src/real/smart_meters.py` | time-series loaders, priors, online and multi-window solvers (notebooks 11–17) |
+| `src/real/smart_meters.py` | time-series loaders, priors, online and multi-window solvers (notebooks 11–18) |
 | `src/real/build_bdg2_subset.py` | builds the BDG2 subset from the raw BDG2 files |
 | `data/` | artificial data, USPS / MNIST / COIL-20, time series in `data/real/extension/` |
 | `outputs/`, `reports/` | generated figures and tables (git-ignored) |
@@ -29,6 +29,7 @@ paper's experiments, then change-point detection and single-component anomaly de
 | `15` | change points of the network: piecewise-constant graphs (total variation in time), weekly, hourly and daily graphs | GoiEner, BDG2, METR-LA | ≈ 15 min (16 cores) |
 | `16` | cleaning every meter (outliers, missing samples, detrending, denoising); $Z$ raw vs cleaned, Euclidean vs DTW; outliers by AR, AR + graph smoothness, multivariate AR | GoiEner, BDG2 | ≈ 3 min (16 cores) |
 | `17` | change points of single meters: dynamic programming with an $\ell_2$ cost, with and without graph smoothness, vs the variable graph | GoiEner, BDG2 | ≈ 3 min (16 cores) |
+| `18` | single-component hourly anomalies: univariate AR + graph smoothness vs joint AR (VAR), Markov field $aI+bL$ vs free precision | GoiEner, BDG2 | ≈ 1 min |
 
 ## Time-series data (`data/real/extension/`)
 
@@ -49,5 +50,5 @@ except the raw BDG2 files, only needed to rebuild the subset.
 |---|---|
 | data, preprocessing | `16` (cleaning, $Z$ raw vs cleaned, Euclidean vs DTW), `10` |
 | change points (multivariate time series) | `15` (network), `17` (one meter) |
-| single-component anomalies (multivariate time series) | `13` (one meter, one day), `16` section 4 (one meter, one hour) |
+| single-component anomalies (multivariate time series) | `13` (one meter, one day), `18` (one meter, a few hours), `16` section 4 |
 | appendix | `05`, `06` (article), `11` (priors, online updates), `12` (segment graphs), `14` (time-varying smoothness) |

@@ -92,9 +92,9 @@ the graph moves little per day, so $K$ warm-started iterations of Algorithm~1 su
 \min_{w_1,\dots,w_T\ge0}\;\sum_t\Big[2z_t^\top w_t-\mathbf 1^\top\log(Sw_t)+\beta\lVert w_t\rVert^2\Big]+\gamma\sum_{t\ge2}\phi(w_t-w_{t-1}).
 \end{equation}
 $\phi=\lVert\cdot\rVert^2$ (\textbf{$\ell_2$ coupling}, the prior term above between neighbouring windows) lets the graph drift slowly.
-$\phi=\lVert\cdot\rVert_1$ (\textbf{fused $\ell_1$}) is the total variation of the graph in time, as $\lVert\nabla I\rVert_1$ in image
-denoising~\cite{rudin1992}: most edges stay exactly constant and a jump costs only its size, so the graph is piecewise
-constant and the windows where it moves are the change points. Algorithm~1 gets a second dual variable for $(w_{t+1}-w_t)_t$,
+$\phi=\lVert\cdot\rVert_1$ (\textbf{fused $\ell_1$}) charges every change of an edge weight $|w_{t,e}-w_{t-1,e}|$: like the lasso, it sets most
+changes exactly to zero, while a large jump costs only its size. The graph is piecewise constant in time (total variation, as
+$\lVert\nabla I\rVert_1$ in image denoising~\cite{rudin1992}), and the windows where it moves are the change points. Algorithm~1 gets a second dual variable for $(w_{t+1}-w_t)_t$,
 whose prox is a clip to $[-\gamma,\gamma]$. The model is close to~\cite{kalofolias2017}; we use it to segment, with the change score
 $c_t=\lVert w_t-w_{t-1}\rVert_1/\operatorname{mean}_s\lVert w_s\rVert_1$, on weekly windows, single days (24 samples, where the TV also
 denoises) and hours of the weekday (METR-LA).
@@ -118,9 +118,11 @@ s_i=\big[(Z^{(\delta)}\circ\tilde W)\mathbf 1\big]_i=\underbrace{\lVert r_i-\bar
 \end{equation}
 The second term does not depend on meter $i$, so the neighbour residual keeps the first. Per-meter baselines: matrix
 profile~\cite{yeh2016} (distance to the nearest 24-hour subsequence of the meter's history, raw or z-normalised), profile
-residual $\lVert r_i\rVert^2$. For hourly outliers: AR(24) error $a_i(t)$; distance to the neighbours
-$d_i(t)=(\sum_j\tilde W_{ij}(r_i(t)-r_j(t))^2)^{1/2}$ (low smoothness); compound ``AR distance $-$ smoothness'' $z(a_i)+z(d_i)$ (robust
-z-scores); AND rule (AR flag and $z(d_i)>3$); multivariate AR (own 24 lags, neighbours at lags 0--2).
+residual $\lVert r_i\rVert^2$. At the scale of the hour, with $\tilde e_i(t)$ the standardised innovation of meter $i$'s own AR(24), a
+graph-smoothness term is added to this single-component deviation,
+$s^\lambda_i(t)=\tilde e_i(t)^2+\lambda\sum_j\tilde W_{ij}(\tilde e_i(t)-\tilde e_j(t))^2$, and compared with the deviation from a joint AR
+model (VAR, lags 1, 2, 3, 24). Both innovation vectors $v$ are also read given the other meters, $u_i=(\Theta v)_i/\sqrt{\Theta_{ii}}$,
+with $\Theta=aI+bL$ (Markov field on the graph: its energy is the deviation plus the smoothness term) or $\Theta$ unconstrained.
 
 % =====================================================================
 \section{Data}\label{sec:data}
@@ -131,7 +133,7 @@ z-scores); AND rule (AR flag and $z(d_i)>3$); multivariate AR (own 24 lags, neig
 
 \begin{figure}[!ht]
 \centering
-\includegraphics[width=0.86\textwidth]{data_overview.png}
+\includegraphics[width=0.8\textwidth]{data_overview.png}
 \caption{Three meters per dataset (load / mean): one week (left), daily means over the year (right).}
 \label{fig:data}
 \end{figure}
@@ -165,7 +167,7 @@ starts and ends of terms, spring break and August, but the graphs are denser (19
 
 \begin{figure}[!ht]
 \centering
-\includegraphics[width=0.84\textwidth]{cp_dp_meters.png}
+\includegraphics[width=0.74\textwidth]{cp_dp_meters.png}
 \caption{Six change points per method, shop S78 (left) and BDG2 Hog\_services\_Adrianna (right), segments in alternating colours with their means. Rows:
 variable graph (grey: node change score), DP with graph smoothness ($\lambda=1$), DP with $c_{L_2}$ ($\lambda=0$). Dark ticks: holidays.}
 \label{fig:dp}
@@ -219,21 +221,21 @@ matrix profile, raw / z-norm & 0.623 / 0.527 & \textbf{0.117} / 0.068 & 5.7 / 6.
 profile residual & 0.662 & 0.086 & 4.2\% & 0.698 & 0.108 & 17.8\% \\
 \bottomrule
 \end{tabular}
-\caption{Single-component anomalies at severity 2 (random AP 0.04). Events: share of meters flagged on injected group events
-(all meters), at the threshold giving 1\% false positives on ordinary days; lower is better.}
+\caption{Daily single-component anomalies, severity 2 (random AP 0.04). Events: share of meters flagged on group events at
+1\% false positives (lower is better).}
 \label{tab:anom}
 \end{table}
 
-\paragraph{Hourly single-component outliers: is smoothness enough?} AR and multivariate AR flag 0.4--0.6\% of the hours, mostly the same (Jaccard
-0.69--0.72). The distance to the neighbours $d$ agrees weakly with the multivariate error (Spearman 0.51 / 0.22): it is an
-instantaneous disagreement, without dynamics, so smoothness alone does not measure the distance to the multivariate structure.
-It captures what both AR models miss, shared events: on BDG2, 33\% of the AR flags are hours where the neighbours deviate too,
-18\% for the compound score, 0\% for the AND rule. Removing the compound outliers gives the most reproducible BDG2 graph (split F
-0.71$\to$0.75), AR the most on GoiEner (cluster ARI 0.58$\to$0.83).
+\paragraph{Hourly anomalies: is graph smoothness enough?} Five types injected into one meter and group events
+(Appendix~\ref{app:anom}). Average precision, GoiEner / BDG2 (random 0.012): univariate AR 0.040 / 0.050; with the smoothness
+term 0.040 / 0.051 ($\lambda^\star=0$, 1); given the graph neighbours 0.042 / 0.057; given all meters 0.043 / 0.063; joint AR given all
+meters 0.050 / 0.079. The graph precision reaches only 23--24\% of the likelihood gain of the unconstrained one, and the smoothness
+term mostly lowers the alarms on group events (2--5\% flagged alone, 13--25\% for the univariate AR). Graph smoothness is not
+enough: it sees the agreement with a few neighbours at the same hour, not the cross-lags and the dependencies outside the graph
+that the joint AR uses. Stuck, shifted and copied hours stay hard for every hourly score (recall $\le0.10$).
 
-\paragraph{Conclusion.} On these multivariate time series, smoothness holds piecewise in time, and its failures are
-information: calendar-aligned change points, and single-component anomaly scores that complement per-meter methods and ignore
-group events. Limits: no ground truth on real data (calendar, injected anomalies), coarse grids, one year per dataset.
+\paragraph{Conclusion.} Smoothness holds piecewise in time: its breaks give calendar-aligned change points, and the graph is a
+reference for single-component anomalies, though not a full multivariate model. Limits: no ground truth on real data.
 
 % =====================================================================
 \begin{thebibliography}{99}\small
@@ -365,6 +367,11 @@ daily load of each site with the change days.}
 
 \FloatBarrier
 \subsection{Anomalies and outliers}\label{app:anom}
+Hourly injections (notebook 18): 100 per type in the test weeks, one meter each, $\sigma_i$ the std of its residual: spike $+4\sigma_i$
+(1 h), level $+2.5\sigma_i$ (4 h), stuck at its first value (6 h), its own load 3 h earlier (8 h), the same hours one week earlier
+(8 h); 12 group events where all meters get $+2.5\sigma_i$ for 4 h. Mean of three injections, $\lambda$ chosen on a fourth
+(Fig.~\ref{fig:arlam}, \ref{fig:artypes}). Without labels (notebook 16), the univariate and a neighbour-augmented AR flag mostly the
+same hours (Jaccard 0.69--0.72), and on BDG2 33\% of the univariate AR flags are hours where the neighbours deviate too.
 The quantity $\lVert Z\circ W\rVert$ asked for loses about a quarter of the neighbour residual's average precision, because of the
 neighbours' spread in~\eqref{eq:score}. For hourly outliers, the compound score must use $d$ and not the squared variation $v=d^2$:
 the robust z-scores of $v$ reach $10^3$ and the compound score becomes $v$ alone. The compound score uses the graph of the raw
@@ -375,6 +382,19 @@ data, so it is partly circular; the AR score does not use the graph.
 \includegraphics[width=\textwidth]{anomaly_shared_events.png}
 \caption{Top: average precision and recall at 1\% false positives against severity. Bottom: share of meters flagged on
 shared events (injected events, public holidays).}
+\end{figure}
+\begin{figure}[!ht]
+\centering
+\includegraphics[width=\textwidth]{ar_smoothness_lambda.png}
+\caption{Hourly anomalies: average precision of the univariate AR deviation plus $\lambda$ times the graph smoothness of the deviations,
+against $\lambda$; horizontal lines: deviations given the graph neighbours ($\Theta=aI+bL$), given all meters, and from the joint AR.}
+\label{fig:arlam}
+\end{figure}
+\begin{figure}[!ht]
+\centering
+\includegraphics[width=\textwidth]{ar_joint_types.png}
+\caption{Hourly anomalies: recall per type at 1\% false positives, and share of meter-hours flagged during group events.}
+\label{fig:artypes}
 \end{figure}
 \begin{figure}[!ht]
 \centering
