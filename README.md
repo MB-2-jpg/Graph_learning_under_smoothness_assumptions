@@ -12,7 +12,7 @@ paper's experiments, then change-point detection and single-component anomaly de
 | `src/real/build_bdg2_subset.py`, `build_opportunity_subset.py` | build the BDG2 and Opportunity subsets from the raw files |
 | `data/` | artificial data, USPS / MNIST / COIL-20, time series in `data/real/extension/` |
 | `outputs/`, `reports/` | generated figures and tables (git-ignored) |
-| `docs/report/`, `docs/slides/` | mini-project report (`mini_project_report.tex`, course template, 5 pages + appendix) and slides (`mini_project_slides.tex`, Beamer metropolis). Build: `tectonic <file>.tex` or `latexmk -xelatex <file>.tex` |
+| `docs/report/`, `docs/slides/` | mini-project report (`mini_project_report.tex`, course template, 5 pages + appendix) slides (`mini_project_slides.tex`, Beamer metropolis) and a 10-minute talk script (`mini_project_script.tex`). Build: `tectonic <file>.tex` or `latexmk -xelatex <file>.tex` |
 
 ## Notebooks
 
@@ -27,9 +27,9 @@ paper's experiments, then change-point detection and single-component anomaly de
 | `12` | one graph per time segment vs one graph | GoiEner, BDG2 | ≈ 50 min (16 cores) |
 | `13` | single-component anomalies (one meter against its graph neighbours): ‖Z∘W‖ vs matrix profile, anomalies injected into real meters | GoiEner, BDG2 | ≈ 7 min (16 cores) |
 | `14` | time-varying smoothness ($\beta_t$ prior), confidence-weighted distances | GoiEner, BDG2 | ≈ 20 min (16 cores) |
-| `15` | change points of the network, time-dependent structure: piecewise-constant graphs (total variation in time), weekly and daily graphs of meters, 2-second graphs of body-worn sensors | GoiEner, BDG2, Opportunity | ≈ 12 min (16 cores) |
+| `15` | change points of the network, time-dependent structure: piecewise-constant graphs (total variation in time), weekly and daily graphs of meters, 2-second graphs of body-worn sensors; graph kernels between successive graphs (heat, Laplacian spectrum) as change signals | GoiEner, BDG2, Opportunity | ≈ 17 min (16 cores) |
 | `16` | cleaning every meter (outliers, missing samples, detrending, denoising); signal models (averaged periodogram, trend + harmonic seasonality, stationarity tests, SSA, median filter); meters as graph signals (smoothness per hour, graph Fourier low-pass); $Z$ across all versions, Euclidean vs DTW; outliers by AR, AR + graph smoothness, multivariate AR | GoiEner, BDG2 | ≈ 4 min (16 cores) |
-| `17` | change points of one component, constant graph: dynamic programming with an $\ell_2$ cost, with and without graph smoothness, vs the variable graph | GoiEner, BDG2 | ≈ 3 min (16 cores) |
+| `17` | change points of one component, constant graph: dynamic programming with an $\ell_2$ cost, with and without graph smoothness, smoothness of standardised deviations (correlation loss), vs the variable graph | GoiEner, BDG2 | ≈ 3 min (16 cores) |
 | `18` | single-component hourly anomalies: multivariate AR vs univariate AR + graph prediction (neighbour interpolation) | GoiEner, BDG2 | ≈ 1 min |
 
 ## Time-series data (`data/real/extension/`)

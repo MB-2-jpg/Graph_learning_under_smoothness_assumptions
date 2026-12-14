@@ -94,7 +94,8 @@ from one yearly graph:
 c_i(a,b)=\sum_{t=a}^{b-1}\lVert y_i(t)-\bar y_i\rVert^2+\lambda\sum_j\tilde W_{ij}\sum_{t=a}^{b-1}\big\lVert\big(y_i(t)-\bar y_i\big)-\big(y_j(t)-\bar y_j\big)\big\rVert^2 .
 \end{equation}
 $\lambda=0$ is $c_{L_2}$; $\lambda=1$ adds the graph smoothness of the deviations, small inside a regime where the meter moves with its
-neighbours. Both are $c_{L_2}$ on stacked features, $O(1)$ per segment from cumulative sums. $K$: fixed, elbow, or BIC penalty
+neighbours. Standardising the deviations in the segment makes this term $2n\sum_j\tilde W_{ij}(1-\rho_{ij}(a,b))$, the graph's own correlation
+distance. All are $O(1)$ per segment from cumulative sums. $K$: fixed, elbow, or BIC penalty
 $(p+1)\hat\sigma^2\log T$; third variant: the meter's largest changes $\sum_j|W_{ij}(t)-W_{ij}(t-1)|$ in the graphs below.
 
 \paragraph{Contribution 1 (multivariate time series): change points of the network, time-dependent structure.} One graph
@@ -131,14 +132,6 @@ neighbours, $b^\lambda_i(t)=\tilde e_i(t)^2+\lambda\big(\tilde r_i(t)-\sum_j\til
 \textbf{BDG2}~\cite{miller2020}: 100 buildings of 5 campuses, hourly, 2017; site and use metadata, regimes set by academic calendars.
 \textbf{Opportunity}~\cite{roggen2010}: 9 body-worn acceleration sensors of one person, 5 recordings of daily activities (17--28 min,
 15 Hz); which body parts move together changes with the labelled posture (stand, walk, sit, lie).
-
-\begin{figure}[!ht]
-\centering
-\includegraphics[width=0.62\textwidth]{data_overview.png}
-\caption{Three meters per dataset (load / mean): one week (left), daily means over the year (right).}
-\label{fig:data}
-\end{figure}
-
 \paragraph{Diagnosis (Fig.~\ref{fig:data}, Appendix~\ref{app:prep}; BDG2 part by E.~Azouaou).} \textbf{(D1) Missing values}: 0.19\%
 of the BDG2 cells were interpolated in the source (66 meters, gaps up to 48 h); GoiEner has none (0.04\% flat runs $\ge24$ h); the
 body sensors lost 0.9\% of their samples (gaps up to 27 s). \textbf{(D2) Groups}: meters correlate more within a campus than across
@@ -172,7 +165,7 @@ graph that recovers the BDG2 campuses (site ARI 0.70 vs 0.22), as the residual c
 \centering
 \includegraphics[width=0.42\textwidth]{cp_dp_meters.png}
 \caption{Six change points per method, shop S78 (left) and BDG2 Hog\_services\_Adrianna (right), segments in alternating colours with their means. Rows:
-variable graph (grey: node change score), DP with graph smoothness ($\lambda=1$), DP with $c_{L_2}$ ($\lambda=0$). Dark ticks: holidays.}
+variable graph (grey: node change score), DP with standardised deviations, with graph smoothness ($\lambda=1$), with $c_{L_2}$ only. Dark ticks: holidays.}
 \label{fig:dp}
 \end{figure}
 
@@ -180,7 +173,8 @@ variable graph (grey: node change score), DP with graph smoothness ($\lambda=1$)
 Hog\_services\_Adrianna's rise in February, drop in March, rise in October). With and without smoothness, 50--67\% of the change
 points coincide ($\pm7$ days); they differ on events of the meter alone (S78's low days around 1 March are segmented only by
 $c_{L_2}$). The variable graph agrees with each DP on 33--67\% and reacts to a change of \emph{which} meters a meter resembles, not of
-its level. The elbow gives 1--4 change points, BIC 4--12: daily curves are not i.i.d.\ within a regime, so BIC over-segments.
+its level. Standardised deviations follow the correlation with the neighbours (S78's low days, August), not level shifts (S78's
+shutdown is missed). The elbow gives 1--4 change points, BIC 3--12: daily curves are not i.i.d., so BIC over-segments.
 
 \paragraph{Network, time-dependent structure: meters.} The relations drift (D3). For rebuilding held-out days of each node from its neighbours, $\ell_2$ is best (GoiEner 0.618, BDG2
 0.422), $\ell_1$ within 0.6\%, one static graph 6--20\% worse. At that $\gamma$, $\ell_1$ does not segment, but its change score peaks at
@@ -192,7 +186,8 @@ August, with denser graphs.
 \paragraph{Network, time-dependent structure: body-worn sensors.} With one graph per 2 s (2993 windows, 471 posture switches), the graph alone predicts the
 posture in 77\% of the windows (most frequent: 36\%; motion energy: 76\%): the structure changes with the activity (D2, D3). The fused $\ell_1$
 change score detects the switches best (AUC 0.685 on three recordings, $\gamma$ chosen on two; independent windows 0.671, $\ell_2$
-0.668), on par with the change of motion energy (0.676): a switch changes who moves together and how much.
+0.668), on par with the change of motion energy (0.676); the relative change $\lVert w_t-w_{t-1}\rVert_1/(\lVert w_t\rVert_1+\lVert w_{t-1}\rVert_1)$
+reaches 0.745, while graph kernels between successive graphs do worse (heat kernel $e^{-\tau L}$: 0.65; Laplacian spectrum: 0.60).
 
 \begin{table}[!ht]
 \centering\footnotesize
@@ -205,6 +200,7 @@ fused $\ell_1$, weeks & joint change points of the network & structure constant 
 fused $\ell_1$, days / 2 s & change days; posture switches & few samples per graph, the TV denoises \\
 DP, $c_{L_2}$ & level / shape changes of one meter & any event of a piecewise-stationary meter \\
 DP, $c_{L_2}$ + smoothness & changes relative to the neighbours & regime changes, not the meter's isolated events \\
+DP, standardised deviations & changes of correlation with the neighbours & relational regimes (holidays), not level shifts \\
 \bottomrule
 \end{tabularx}
 \caption{Change-point variants and when each one is relevant.}
@@ -323,6 +319,12 @@ and a prior estimated from the data ($\gamma=0$).}
 
 \FloatBarrier
 \subsection{Preprocessing}\label{app:prep}
+\begin{figure}[!ht]
+\centering
+\includegraphics[width=0.9\textwidth]{data_overview.png}
+\caption{Three meters per dataset (load / mean): one week (left), daily means over the year (right).}
+\label{fig:data}
+\end{figure}
 \begin{figure}[!ht]
 \centering
 \includegraphics[width=\textwidth]{diagnosis.png}

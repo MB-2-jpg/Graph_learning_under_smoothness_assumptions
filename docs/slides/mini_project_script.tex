@@ -1,0 +1,120 @@
+\documentclass[11pt]{article}
+\usepackage[a4paper,margin=2cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{xcolor}
+\usepackage{amsmath}
+\usepackage{titlesec}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{4pt}
+\titleformat{\subsection}{\normalsize\bfseries\color{black!80}}{}{0pt}{}
+\titlespacing*{\subsection}{0pt}{10pt}{2pt}
+\newcommand{\slide}[3]{\subsection*{#1 \hfill {\normalfont\color{black!55}#2 \quad (#3)}}}
+
+\begin{document}
+\begin{center}
+{\Large\bfseries Talk script: Learning graphs from smooth time series}\\[3pt]
+Erwan Azouaou, Mohamed Boudouh --- 10 minutes (about 9:30 of speech, then questions)\\[2pt]
+{\small\color{black!60}Right: time for the slide (cumulative time at its end).}
+\end{center}
+
+\slide{Title}{0:15}{0:15}
+Good morning. We present our mini-project on Kalofolias' paper \emph{How to learn a graph from smooth signals}, and how we
+used it on multivariate time series to detect change points and anomalies of a single component.
+
+\slide{Outline}{0:15}{0:30}
+We first recall the task and the model, then how we adapted it to time series, the data and their diagnosis, and finally our
+two contributions: change points and single-component anomalies.
+
+\slide{The task: a graph on which the signals are smooth}{0:40}{1:10}
+We have $m$ nodes, each carrying a signal, and no graph. We want weights such that connected nodes carry similar signals. The
+smoothness of the signals on the graph, the trace of $X^\top LX$, equals half the sum of the weights times the pairwise
+distances: the graph depends on the data only through the distance matrix $Z$. In our setting, each node is one component of a
+multivariate time series, for example one electricity meter; the graph is unknown and may change with the calendar. We use it
+for two tasks: change points, and anomalies of a single component.
+
+\slide{Model (12) and Algorithm 1}{1:00}{2:10}
+The model minimises the data term $2z^\top w$, minus a logarithmic barrier on the degrees, plus $\beta$ times the squared norm of
+the weights. The barrier forbids isolated nodes, $\beta$ sets the sparsity, and $\alpha$ only rescales. Algorithm~1 is a
+forward--backward--forward primal--dual scheme with explicit proximal operators, quadratic in the number of nodes per iteration.
+
+Erwan reproduced the image experiments of the paper: 141 samples, 17\,625 graphs. The main claim holds: the model never
+isolates a node, while Dong et al.\ isolate up to 383 nodes; clustering is as good or better, at lower density. Two caveats:
+on MNIST, Dong et al.\ have a lower miss rate but leave 30\% of the nodes unclassifiable, against 8\% for model (12); and
+there is no rule to choose $\beta$: on fixed grids, 1\,176 of the 3\,990 target densities were not reached.
+
+\slide{Adapting the method to time series}{0:45}{2:55}
+We change only the inputs of the algorithm. A node is a meter and a signal is one time sample; with standardised series,
+$z_{ij}=2n(1-\rho_{ij})$, a correlation distance, computed on any window, after cleaning, or with dynamic time warping. Second, a
+prior $\gamma\lVert w-w^p\rVert^2$ is the same model with modified inputs, so the same solver. Used online, with yesterday's graph as
+the prior, strong convexity bounds how much the graph can move each day: a hundred warm-started iterations suffice, 10~ms instead
+of 230 to 440~ms, within 4 to 9\% of the batch graph.
+
+\slide{Data}{0:30}{3:25}
+Three real datasets. GoiEner: 100 shops, hourly load in 2021, spiky and heterogeneous. BDG2: 100 buildings on 5 campuses in
+2017, smoother, with a seasonal trend. Opportunity: 9 acceleration sensors worn by one person during daily activities, with the
+posture labelled. The plots show one week and the daily means over the year for three meters of each energy dataset; note the
+regime change of one shop in November.
+
+\slide{Diagnosis: missing values, groups, drift, cycles}{0:50}{4:15}
+Before learning graphs we diagnosed the data; the BDG2 part follows Erwan's analysis. D1: 0.19\% of the BDG2 cells were
+interpolated in the source; we exclude them from the anomaly evaluation. D2: meters are more correlated within a campus than
+across campuses, 0.46 against 0.32, and much more once daily and weekly cycles are removed, 0.29 against 0.06, so a graph between
+meters makes sense. D3, on the right: the correlation matrices of successive four-week blocks keep changing; the relations drift,
+so one static graph is not enough. D4, left and middle: strong 24-hour and weekly cycles for the meters, and a 0.67-second step
+cycle for the body sensors.
+
+\slide{Preprocessing: signal models and graph signals}{0:45}{5:00}
+We model each meter as a polynomial trend plus weekly harmonics plus a residual. The residual stays autocorrelated, which
+justifies the autoregressive models we use later; SSA and median filters give almost the same $Z$. The key test of the paper's
+assumption is on the right: the residuals keep 48 and 68\% of their energy in the lowest 20\% of graph frequencies, against 20\%
+for pure noise. The signals are smooth on the learnt graph, but, as the left and middle panels show, the smoothness varies with
+the day and with the hour.
+
+\slide{Change points of one component: constant graph assumption}{1:05}{6:05}
+First contribution, change points. For one meter, with the graph fixed, we segment its daily curves by exact dynamic
+programming. The cost is the usual $L_2$ cost plus a graph term: the meter's deviations compared with its neighbours'. Because the
+graph was learnt on standardised series, we also standardise the deviations inside each segment; the graph term becomes the loss
+of correlation with the neighbours. The $L_2$ cost, with or without the graph term, finds the large regime changes, like the near shutdown of shop S78 in
+September; without the graph term we also cut events of the meter alone, like its low days in early March. With standardised
+deviations we follow changes of correlation with the neighbours, such as August, but ignore pure level shifts: this variant
+misses the S78 shutdown. BIC over-segments because daily curves are not independent; the
+elbow gives one to four change points.
+
+\slide{Network change points: one graph per time window}{0:45}{6:50}
+When the network itself changes, we learn one graph per time window. We test it where the structure really changes: the
+body-worn sensors, one graph every two seconds. The figure shows the mean graph per posture: standing, walking, sitting and
+lying link different body parts, and the graph alone predicts the posture in 77\% of the windows. To detect the changes, we
+compare successive graphs with two kernels on the Laplacian: the heat kernel, which compares diffusion between the same nodes,
+and the spectrum kernel, which compares only the eigenvalues. The change signal is one minus the similarity.
+
+\slide{Network change points: is the graph signal enough?}{0:45}{7:35}
+Here are the signals induced by these variations over three minutes, with the labelled posture switches in red. They fluctuate
+even within a posture, because two-second graphs are noisy. The table answers the question: the kernels alone are not enough,
+with an AUC of 0.65 for the heat kernel and 0.60 for the spectrum kernel, below the simple change of motion energy. The spectrum
+kernel ignores which body parts are linked, which is exactly what changes. The best signal is the relative change of the edge
+weights, AUC 0.745: the information is in the graph, but one has to compare the edges, not a global summary.
+
+\slide{Single-component anomalies}{0:45}{8:20}
+Second contribution: anomalies of a single component, one meter departing from its neighbours. The suggested score, the row of
+$Z$ times $W$, splits into two terms; the second, the spread of the neighbours, does not depend on the meter, so we drop it and
+keep the neighbour residual. On six types of anomalies injected into real meters, it ranks best, with AUC 0.68 and 0.78 against 0.53 to 0.70, and it is
+complementary to the matrix profile, which catches spikes. As the figure shows, on events shared by all meters, which are group
+anomalies and not targets, the graph scores stay quiet.
+
+\slide{Can graph smoothness replace a multivariate AR?}{0:55}{9:15}
+Finally, at the hourly scale: can graph smoothness replace a multivariate autoregression? A is the prediction error of a vector
+autoregression on all meters. B is the error of the meter's own AR plus $\lambda$ times its distance to its neighbours' average at the
+same hour. The curves show the average precision of B against $\lambda$: zero is the AR alone, infinity the graph alone, and the
+dotted line is A. B matches A on the shops and beats it on the campuses, 0.076 against 0.058, with a recall of 0.55 on level
+changes against 0.29, and it flags far fewer meters during group events. So yes: the meter's own AR plus its graph neighbours replaces a
+multivariate AR, with 24 coefficients and 6 neighbours per meter instead of 400
+coefficients.
+
+\slide{Thank you}{0:15}{9:30}
+To conclude: smoothness on a learnt graph holds piecewise in time; its breaks give change points, and the graph is a good
+reference for single-component anomalies. Thank you; the code and notebooks are on GitHub through the QR code.
+
+\vspace{6pt}
+{\small\color{black!60}Appendix slides (online updates, time-varying smoothness) are for questions only.}
+\end{document}

@@ -118,25 +118,36 @@
 % ---------------------------------------------------------------
 \outlinepart{2}
 \begin{frame}{Model (12) and Algorithm 1}
+  \vspace{-0.6em}
   \[
     \min_{w\ge0}\;2z^\top w-\alpha\,\mathbf 1^\top\log(Sw)+\beta\lVert w\rVert^2\qquad(w:\ \text{edge weights},\ Sw:\ \text{degrees})
   \]
+  \vspace{-0.6em}
   \begin{columns}[T]
-    \begin{column}{0.48\textwidth}
+    \begin{column}{0.37\textwidth}
       \begin{itemize}\small\setlength\itemsep{2pt}
         \item log barrier: every degree $>0$, \alert{no isolated node}
         \item $\beta$ sets the sparsity; $\alpha$ only rescales: $\alpha=1$, $z/\operatorname{mean}z$
         \item \textbf{Algorithm 1}: forward--backward--forward primal--dual, explicit proxes, $O(m^2)$ per iteration
       \end{itemize}
     \end{column}
-    \begin{column}{0.48\textwidth}
-      \begin{block}{Reproduced (appendix)}
-        \small  USPS clustering error 0.18 vs 0.23 (Dong et al.); no isolated node where Dong et al.\ isolates 101.
+    \begin{column}{0.61\textwidth}
+      \begin{block}{Image experiments reproduced (E.~Azouaou)}
+        \scriptsize 141 samples (USPS, MNIST 1 vs 2, COIL-20), 17\,625 graphs, vs Dong et al., $k$-NN
+        \begin{itemize}\setlength\itemsep{1pt}
+          \item[\pro] \alert{no isolated node} at any density; Dong et al.\ isolate up to 383 (USPS), 179 (COIL-20), 100 (MNIST)
+          \item[\pro] clustering error: USPS 0.15 at 14 edges/node (Dong 0.13 only at 20, $k$-NN 0.24); COIL-20 0.13 (Dong 0.12, $k$-NN 0.41)
+          \item[\con] MNIST: Dong has the lowest miss rate ($\le0.03$), but 30\% of nodes unclassifiable at 4 edges/node (model 12: 8\%)
+          \item[\con] 1\,176 of 3\,990 target densities not reached on fixed $\beta$ grids: no rule for $\beta$
+          \item[\con] partial reproduction: samples, masks and grids of the article not specified
+        \end{itemize}
       \end{block}
     \end{column}
   \end{columns}
 \end{frame}
-\note{Trois termes : la lissité, une barrière log qui interdit les nœuds isolés, et une régularisation qui règle la densité. On a reproduit les expériences du papier, détails en annexe. (~45 s)}
+\note{Trois termes : la lissité, une barrière log qui interdit les nœuds isolés, et une régularisation qui règle la densité ; l'algorithme est un forward-backward-forward primal-dual, tous les proximaux sont explicites.
+Erwan a reproduit les expériences sur images de l'article : 141 échantillons (USPS, MNIST 1 contre 2, COIL-20), 17 625 graphes, contre Dong et al. et les k plus proches voisins. Premier résultat, l'argument central de l'article tient : le modèle 12 n'isole jamais de nœud, alors que Dong et al. en isolent jusqu'à 383 sur USPS à 8 arêtes par nœud, 179 sur COIL-20, 100 sur MNIST. En classification, le modèle 12 atteint 0,15 d'erreur sur USPS dès 14 arêtes par nœud, Dong n'atteint 0,13 qu'à 20 ; sur COIL-20 ils sont proches (0,13 contre 0,12) et les k plus proches voisins sont loin derrière (0,24 et 0,41).
+Côté critique : sur MNIST, Dong a le plus faible taux d'erreur, mais au prix de 30 \% de nœuds non classables à 4 arêtes par nœud, contre 8 \% pour le modèle 12. Il n'y a pas de règle pour choisir beta : sur des grilles fixes, 1 176 des 3 990 densités visées ne sont pas atteintes. Et la reproduction reste partielle : l'article ne précise ni les échantillons, ni les masques, ni les grilles. Ses solveurs compilés donnent les mêmes itérations que la référence à 1e-15 près, 4 à 5 fois plus vite. (~1 min 15)}
 
 % ---------------------------------------------------------------
 \begin{frame}{Adapting the method to time series}
@@ -213,76 +224,60 @@ Résultat marquant : le graphe appris sur le résidu de tendance plus saisonnali
 \section{Multivariate time series: change points and single-component anomalies}
 \outlinepart{4}
 \begin{frame}{Change points of one Component: Constant graph assumption}
-  \[
-    c_i(a,b)=\underbrace{\textstyle\sum_t\lVert y_i(t)-\bar y_i\rVert^2}_{c_{L_2}}+\lambda\underbrace{\textstyle\sum_j\tilde W_{ij}\sum_t\big\lVert(y_i(t)-\bar y_i)-(y_j(t)-\bar y_j)\big\rVert^2}_{\text{graph smoothness of the deviations}}
-  \]
+  \vspace{-0.7em}
+  \begin{gather*}
+    c_i(a,b)=\underbrace{\textstyle\sum_t\lVert u_i(t)\rVert^2}_{c_{L_2}}+\lambda\underbrace{\textstyle\sum_j\tilde W_{ij}\sum_t\big\lVert u_i(t)-u_j(t)\big\rVert^2}_{\text{graph smoothness}},\qquad u_i(t)=y_i(t)-\bar y_i\\[-2pt]
+    \text{standardised } \tilde u_i=u_i/\sigma_i:\quad \textstyle\sum_j\tilde W_{ij}\lVert\tilde u_i-\tilde u_j\rVert^2=2n\sum_j\tilde W_{ij}\big(1-\rho_{ij}(a,b)\big)
+  \end{gather*}
+  \vspace{-0.6em}
   \centering
-  \includegraphics[width=0.66\textwidth]{cp_dp_meters.png}
+  \includegraphics[width=0.6\textwidth]{cp_dp_constant_graph.png}
 
-  {\footnotesize rows: variable graph, $\lambda=1$, $\lambda=0$ \quad left: shop S78, right: campus building}
+  {\scriptsize rows: standardised deviations, $\lambda=1$, $\lambda=0$ \quad left: shop S78, right: campus building \quad x: ISO week, dark ticks: holidays}
 \end{frame}
-\note{Pour un seul compteur : courbes journalières de 24 heures, un graphe appris sur l'année, programmation dynamique optimale. Le coût est le coût L2, plus un terme de lissité sur le graphe des écarts aux moyennes de segment, petit tant que le compteur bouge avec ses voisins.
-Les trois méthodes trouvent les grandes ruptures : l'arrêt de S78 en septembre, les hausses et baisses du bâtiment de campus. Avec et sans lissité, 50 à 67 \% des ruptures coïncident ; sans lissité on coupe aussi des événements propres au compteur, comme les jours bas de S78 début mars. Le graphe variable réagit au changement de voisins, pas de niveau.
-Pour le nombre de ruptures, le coude donne 1 à 4 ruptures, le BIC 4 à 12 : les courbes ne sont pas i.i.d. dans un régime, donc le BIC sur-segmente. (~1 min)}
+\note{Pour un seul compteur : courbes journalières de 24 heures standardisées, un graphe appris sur l'année, programmation dynamique optimale. Le coût est le coût L2, plus un terme de lissité sur le graphe des écarts aux moyennes de segment, petit tant que le compteur bouge avec ses voisins. Le graphe a été appris sur des séries standardisées, où la distance vaut 2n fois 1 moins la corrélation ; pour être cohérent, on standardise aussi les écarts dans chaque segment : le terme de lissité devient exactement cette distance de corrélation, la perte de corrélation avec les voisins dans le segment.
+Les méthodes trouvent les grandes ruptures : l'arrêt de S78 en septembre, les hausses et baisses du bâtiment de campus. Avec et sans lissité, 50 à 67 \% des ruptures coïncident ; sans lissité on coupe aussi des événements propres au compteur, comme les jours bas de S78 début mars. Avec les écarts standardisés, le coût suit les changements de corrélation avec les voisins, par exemple en août, mais il ignore les changements de niveau : il manque l'arrêt de S78.
+Pour le nombre de ruptures, le coude donne 1 à 4 ruptures, le BIC 3 à 12 : les courbes ne sont pas i.i.d. dans un régime, donc le BIC sur-segmente, un peu moins avec les écarts standardisés. (~1 min 10)}
 
-\begin{frame}{Network change points: piecewise-constant $W$ (time-dependent)}
-  \[
-    \min_{w_1..w_T\ge0}\ \sum_t\Big[2z_t^\top w_t-\mathbf 1^\top\log(Sw_t)+\beta\lVert w_t\rVert^2\Big]+\gamma\sum_t\phi(w_t-w_{t-1})
-  \]
-  \begin{columns}[T]
-    
-    \begin{column}{0.52\textwidth}
-      \textbf{$\phi=\lVert\cdot\rVert_1$ (fused $\ell_1$)}: $\ \gamma\sum_t\sum_e\lvert w_{t,e}-w_{t-1,e}\rvert$
-      \begin{itemize}\small\setlength\itemsep{1pt}
-        \item a lasso on the \alert{changes}: most $w_{t,e}-w_{t-1,e}=0$ exactly
-        \item a jump costs its size, not its square: a few large jumps are cheap
-        \item graph \alert{piecewise constant} in time (total variation)
-      \end{itemize}
-    \end{column}
-  \end{columns}
-  \vspace{0.4em}
-  \centering
-  change points $=$ windows where the graph moves: $\quad c_t=\dfrac{\lVert w_t-w_{t-1}\rVert_1}{\operatorname{mean}_s\lVert w_s\rVert_1}$
-\end{frame}
-\note{Un graphe par fenêtre, appris conjointement, avec un terme qui pénalise la variation du graphe entre deux fenêtres. Avec la norme l2 au carré, beaucoup de petits changements coûtent peu : le graphe dérive lentement. Avec la norme l1, on pénalise la valeur absolue du changement de chaque arête, comme le lasso : la plupart des changements deviennent exactement nuls, donc la plupart des arêtes ne bougent pas d'une fenêtre à l'autre, tandis qu'un grand saut ne coûte que sa taille. Le graphe devient constant par morceaux, comme une image débruitée par variation totale, et les ruptures sont les fenêtres où il bouge : on les lit sur le score c t. Côté algorithme, une variable duale de plus, dont le proximal est une simple troncature. Fenêtres : semaines, jours (où la variation totale débruite aussi des graphes appris sur 24 points), 2 secondes pour les capteurs portés sur le corps. (~1 min)}
-
-% ---------------------------------------------------------------
-\begin{frame}{Network change points on real data}
-  \[
-    c_t=\frac{\lVert w_t-w_{t-1}\rVert_1}{\operatorname{mean}_s\lVert w_s\rVert_1}
-  \]
-  \begin{columns}[T]
-    \begin{column}{0.5\textwidth}
-      \centering
-      \includegraphics[width=0.86\textwidth]{cp_real_weekly.png}
-
-      {\footnotesize weekly graphs (grey: holidays, breaks); \alert{D3}: the relations drift}
-    \end{column}
-    \begin{column}{0.48\textwidth}
-      \centering
-      \includegraphics[width=0.86\textwidth]{cp_daily_tv.png}
-
-      {\footnotesize one graph per weekday (BDG2), $\gamma$ path and change days}
-    \end{column}
-  \end{columns}
-\end{frame}
-\note{Le diagnostic D3 montre que les relations entre compteurs dérivent dans le temps. Pour les compteurs, il n'y a pas de vérité terrain : le calendrier sert de référence. À gauche, le score de changement des graphes hebdomadaires : il culmine à la Semaine sainte, en août et au 1er novembre pour les commerces, à la mi-mai, début septembre et aux vacances d'hiver pour les campus. Le modèle n'a jamais reçu ces dates.
-Pour la prédiction pure, le couplage l2 reste le meilleur (0,618 et 0,422), l1 à 0,6 \% près.
-À droite, un graphe par jour sur BDG2 : sans a priori, le graphe change tous les jours ; avec gamma = 3, la variation totale débruite et il reste 26 jours de rupture, aux débuts et fins de semestre, aux vacances de printemps et en août, au prix de graphes plus denses (19 arêtes par nœud au lieu de 6). (~55 s)}
-
-% ---------------------------------------------------------------
-\begin{frame}{Network change points: body-worn sensors}
+\begin{frame}{Network change points: one graph per time window}
+  \vspace{-0.6em}
+  \begin{gather*}
+    \min_{w_1..w_T\ge0}\ \sum_t\Big[2z_t^\top w_t-\mathbf 1^\top\log(Sw_t)+\beta\lVert w_t\rVert^2\Big]\;\big(+\gamma\textstyle\sum_t\lVert w_t-w_{t-1}\rVert_1\big),\qquad z_t:\ \text{2-s window}\\[-1pt]
+    k_H(G,G')=\frac{\langle e^{-\tau L},e^{-\tau L'}\rangle_F}{\lVert e^{-\tau L}\rVert_F\lVert e^{-\tau L'}\rVert_F}\qquad
+    k_S(G,G')=e^{-\lVert\lambda(L)-\lambda(L')\rVert^2/2s^2}\qquad
+    d_t=1-k(G_t,G_{t-1})
+  \end{gather*}
   \vspace{-0.5em}
-  \[
-    z_t:\ \text{distances between 9 body sensors in a 2-s window},\qquad c_t=\frac{\lVert w_t-w_{t-1}\rVert_1}{\operatorname{mean}_s\lVert w_s\rVert_1}
-  \]
   \centering
-  \includegraphics[width=0.7\textwidth]{opportunity_postures.png}
+  \includegraphics[width=0.9\textwidth]{opportunity_postures.png}
 
-  \includegraphics[width=0.7\textwidth]{opportunity_change.png}
+  {\scriptsize mean graph of the 2-s windows per posture (9 body-worn sensors): each posture links different body parts}
 \end{frame}
-\note{Ici la structure change vraiment dans le temps : neuf capteurs d'accélération portés par une personne (hanche, dos, bras, avant-bras, poignet, chaussures), un graphe toutes les 2 secondes, avec les distances normalisées dans chaque fenêtre, donc le graphe dit quelles parties du corps bougent ensemble, pas combien elles bougent. En haut, le graphe moyen par posture : debout, marche, assis, couché ne relient pas les mêmes parties du corps. Le graphe seul prédit la posture dans 77 \% des fenêtres, contre 36 \% pour la posture la plus fréquente.
-En bas, un enregistrement : le score de changement du graphe avec le terme l1, et en rouge les changements de posture étiquetés. Sur trois enregistrements de test, l1 détecte le mieux ces ruptures (AUC 0,685, contre 0,671 pour des fenêtres indépendantes et 0,668 pour l2), au niveau du simple changement d'énergie du mouvement (0,676) : un changement de posture modifie à la fois qui bouge avec qui et combien. (~1 min)}
+\note{Pour les changements du réseau, on prend des données où la structure change vraiment : neuf capteurs d'accélération portés sur le corps, un graphe appris toutes les 2 secondes, avec les distances normalisées dans chaque fenêtre, donc le graphe dit quelles parties du corps bougent ensemble, pas combien. On peut apprendre les fenêtres indépendamment ou avec le terme l1 sur les changements.
+La figure montre le graphe moyen par posture : debout, marche, assis, couché ne relient pas les mêmes parties du corps ; le graphe seul prédit la posture dans 77 \% des fenêtres.
+Pour détecter quand le réseau change, on compare deux graphes successifs avec deux noyaux sur le laplacien normalisé : le noyau de chaleur, exponentielle de moins tau L, qui compare la diffusion entre les mêmes nœuds, et le noyau spectral, qui ne compare que les valeurs propres, donc la forme globale, sans savoir quels nœuds sont reliés. Le signal de changement est un moins la similarité. (~1 min)}
+
+% ---------------------------------------------------------------
+\begin{frame}{Network change points: is the graph signal enough?}
+  \centering
+  \includegraphics[width=0.78\textwidth]{kernel_signals_body.png}
+
+  \vspace{0.2em}
+  {\scriptsize
+  \begin{tabular}{@{}lccc@{}}
+    \toprule
+    change signal (posture switches, 3 test recordings) & AUC & precision & recall \\
+    \midrule
+    heat kernel $1-k_H$ & 0.650 & 0.55 & 0.56 \\
+    spectrum kernel $1-k_S$ & 0.603 & 0.40 & 0.45 \\
+    change of the weights $\lVert w_t-w_{t-1}\rVert_1$ & 0.671 & 0.48 & 0.50 \\
+    relative change $\lVert w_t-w_{t-1}\rVert_1/(\lVert w_t\rVert_1+\lVert w_{t-1}\rVert_1)$ & \textbf{0.745} & \textbf{0.68} & \textbf{0.62} \\
+    motion energy (no graph) & 0.676 & 0.55 & 0.58 \\
+    \bottomrule
+  \end{tabular}}
+\end{frame}
+\note{Voici les signaux induits par ces variations sur trois minutes d'un enregistrement, avec en rouge les changements de posture étiquetés. Les signaux fluctuent beaucoup même à posture constante, parce qu'un graphe appris sur 2 secondes est bruité, et seuls certains pics tombent sur les changements.
+Le tableau répond à la question, sur trois enregistrements de test. Les noyaux seuls ne suffisent pas : le noyau de chaleur atteint une AUC de 0,65 et le noyau spectral 0,60, moins que le simple changement d'énergie du mouvement (0,68). Le noyau spectral est le plus faible parce qu'il ignore quelles parties du corps sont reliées, exactement ce qui change entre postures. Le meilleur signal est le changement relatif des poids, qui ne dépend pas de la taille totale du graphe : AUC 0,745, précision 0,68. Donc le graphe contient l'information, mais il faut comparer les arêtes elles-mêmes, pas un résumé global. (~1 min)}
 
 % ---------------------------------------------------------------
 % ---------------------------------------------------------------
@@ -341,31 +336,6 @@ Sur la figure : les événements partagés par tous les compteurs sont des anoma
 On injecte cinq types d'anomalies dans un seul compteur, plus des événements de groupe qui ne sont pas des cibles. Sur la figure, l'AP de B en fonction de lambda : lambda nul, c'est l'AR univarié seul ; lambda infini, la prédiction par le graphe seule ; la ligne pointillée, c'est A.
 Résultat : B égale A sur les commerces (0,045 contre 0,045) et le dépasse sur les campus (0,076 contre 0,058), surtout pour les changements de niveau (rappel 0,55 contre 0,29). Et B signale beaucoup moins de compteurs pendant les événements de groupe (6 et 10 \% contre 13 et 27 \%), car les voisins à la même heure absorbent ce que les compteurs partagent.
 Réponse : oui, l'AR du compteur plus la prédiction du graphe remplace l'AR multivarié, avec 24 coefficients et 6 voisins par compteur au lieu de 400 coefficients. (~1 min)}
-
-% ---------------------------------------------------------------
-\begin{frame}{Conclusions}
-  \begin{columns}[T]
-    \begin{column}{0.48\textwidth}
-      \textbf{What works}
-      \begin{itemize}\small
-        \item[\pro] one solver for time series: change $Z$, add a prior term; online in 10 ms
-        \item[\pro] fused $\ell_1$: change points of the network, aligned with the calendar
-        \item[\pro] DP with graph smoothness: regime changes relative to the neighbours
-        \item[\pro] univariate AR + graph prediction $\geq$ multivariate AR for single-component anomalies, quiet on group events
-        \item[\pro] body-worn sensors: the graph alone predicts the posture (77\%)
-      \end{itemize}
-    \end{column}
-    \begin{column}{0.48\textwidth}
-      \textbf{Limits}
-      \begin{itemize}\small
-        \item[\con] exact segmentation and best graphs at different $\gamma$
-        \item[\con] no ground-truth graph; anomalies are injected into real meters
-        \item[\con] one year per dataset, coarse grids
-      \end{itemize}
-    \end{column}
-  \end{columns}
-\end{frame}
-\note{En une phrase : la lissité ne tient que par morceaux dans le temps, et ses ruptures sont justement l'information, pour la segmentation comme pour les anomalies. (~30 s)}
 
 % ---------------------------------------------------------------
 \outlinepart{0}
