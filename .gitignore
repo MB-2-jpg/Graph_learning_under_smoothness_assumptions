@@ -14,6 +14,7 @@ __pycache__/
 
 # BDG2 source files (175 MB, over the GitHub limit): re-download them, then run src/real/build_bdg2_subset.py
 data/real/extension/bdg2/raw/
+data/real/extension/opportunity/raw/
 
 # LaTeX build files (docs/)
 *.aux

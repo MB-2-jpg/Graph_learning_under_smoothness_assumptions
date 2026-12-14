@@ -13,7 +13,7 @@
 \graphicspath{{fig/}{../report/figures/}}
 
 % Link shown on the final slide (QR code + clickable text)
-\edef\urlRepo{\detokenize{https://github.com/MB-2-jpg/Graph_learning_under_smoothness_assumptions/tree/smart-meters-prior-online-anomalies}}
+\edef\urlRepo{\detokenize{https://github.com/MB-2-jpg/Graph_learning_under_smoothness_assumptions}}
 
 \definecolor{accent}{HTML}{C0392B}
 \definecolor{good}{HTML}{1E8449}
@@ -75,9 +75,10 @@
       itm/.style={anchor=west,font=\large},
     ]
     \foreach \k/\y/\c/\txt in {1/0/paperpart/Context and task,
-                               2/-0.9/paperpart/Method: the article{,} adapted to time series,
+                               2/-0.9/paperpart/Method: the article{,} adapting the algorithm to multivariate time series,
                                3/-1.8/paperpart/Data and preprocessing,
-                               4/-3.0/accent/Multivariate time series: change points and single-component anomalies}{
+                               4/-3.0/accent/Using the graph for Multivariate TS: change points and
+                               anomalies}{
       \node[num,fill=\c] at (0,\y) {\k};
       \node[itm,text=\c] at (0.5,\y) {\txt};
     }
@@ -100,14 +101,14 @@
     \begin{column}{0.44\textwidth}
       \textbf{Our setting: multivariate time series}
       \begin{itemize}\small\setlength\itemsep{1pt}
-        \item nodes = smart meters (shops, campus buildings), road sensors
-        \item the graph is unknown and \alert{changes with the calendar}
-        \item it gives each meter a reference: \alert{its neighbours}
+        \item Each node represents one component of a \alert{multivariate time serie}
+        \item the graph is unknown and \alert{might change with the calendar}
+
       \end{itemize}
       \textbf{Two tasks on multivariate time series}
       \begin{itemize}\small\setlength\itemsep{1pt}
         \item change points: of the network, of one meter
-        \item single-component anomalies: one meter against its neighbours, not group anomalies
+        \item single-component anomalies
       \end{itemize}
     \end{column}
   \end{columns}
@@ -130,7 +131,7 @@
     \end{column}
     \begin{column}{0.48\textwidth}
       \begin{block}{Reproduced (appendix)}
-        \small Same winner as Table 2 in 48/60 cells; USPS clustering error 0.18 vs 0.23 (Dong et al.); no isolated node where Dong et al.\ isolates 101.
+        \small  USPS clustering error 0.18 vs 0.23 (Dong et al.); no isolated node where Dong et al.\ isolates 101.
       \end{block}
     \end{column}
   \end{columns}
@@ -141,15 +142,15 @@
 \begin{frame}{Adapting the method to time series}
   \begin{columns}[T]
     \begin{column}{0.46\textwidth}
-      \textbf{1. Change $Z$, not the algorithm}
+      \textbf{Choosing relevant $Z >0$ for multivariate time series}
       \begin{itemize}\small\setlength\itemsep{1pt}
-        \item node = meter, signal = one time sample
-        \item standardised series: $z_{ij}=2n(1-\rho_{ij})$
-        \item on a window (year, week, day, hour), on 24-h curves, after cleaning, or with DTW
+        \item node = meter, graph signal = one time sample
+        \item \alert{standardised series}: $z_{ij}=2n(1-\rho_{ij})$
+        \item on a window, after cleaning, or using \alert{DTW}  to embed more adapted  in $Z$
       \end{itemize}
     \end{column}
     \begin{column}{0.5\textwidth}
-      \textbf{2. A prior term in the energy}
+      \textbf{ A prior term in the objective function}
       \[
         \ldots+\gamma\lVert w-w^p\rVert^2\ \equiv\ \text{model (12) on }(z-\gamma w^p,\ \beta+\gamma)
       \]
@@ -170,9 +171,9 @@
   \includegraphics[width=0.92\textwidth]{data_overview.png}
 
   \vspace{0.3em}
-  \small GoiEner: 100 shops \quad BDG2: 100 buildings, 5 campuses \quad METR-LA: 207 road sensors
+  \small GoiEner: 100 shops \quad BDG2: 100 buildings, 5 campuses \quad Opportunity: 9 body-worn sensors
 \end{frame}
-\note{Trois jeux de données réels. GoiEner : 100 commerces, consommation horaire en 2021 ; aucun graphe connu, des cycles journaliers et hebdomadaires très marqués. BDG2 : 100 bâtiments de 5 campus en 2017, avec des métadonnées (site, usage) et des régimes fixés par les calendriers universitaires. METR-LA : 207 capteurs routiers, vitesses toutes les 5 minutes, avec le réseau routier comme référence.
+\note{Trois jeux de données réels. GoiEner : 100 commerces, consommation horaire en 2021 ; aucun graphe connu, des cycles journaliers et hebdomadaires très marqués. BDG2 : 100 bâtiments de 5 campus en 2017, avec des métadonnées (site, usage) et des régimes fixés par les calendriers universitaires. Opportunity : 9 capteurs d'accélération portés sur le corps d'une personne, 5 enregistrements d'activités quotidiennes, avec la posture étiquetée (debout, marche, assis, couché) : quelles parties du corps bougent ensemble change avec l'activité.
 Diagnostic : les commerces sont très hétérogènes (coefficient de variation de 0,5 à 2,1, contre 0,16 à 0,59 pour BDG2) ; la tendance STL porte 7 \% de la variance sur GoiEner et 24 \% sur BDG2 ; le périodogramme a des pics à une semaine, un jour et 12 heures. Les régimes changent dans l'année et les jours fériés déplacent des groupes entiers de compteurs : un graphe statique n'est valable que par morceaux, d'où les ruptures.
 Nettoyage avant de calculer Z : valeurs aberrantes par AR, compteurs bloqués, tendance STL, puis filtre de Butterworth. Cela change 29 à 42 \% des arêtes et rend le graphe plus reproductible (F de 0,71 à 0,77 sur BDG2). (~50 s)}
 
@@ -195,59 +196,7 @@ Résultat marquant : le graphe appris sur le résidu de tendance plus saisonnali
 % ---------------------------------------------------------------
 \section{Multivariate time series: change points and single-component anomalies}
 \outlinepart{4}
-\begin{frame}{Change points of the network: a prior on the variation of $W$}
-  \[
-    \min_{w_1..w_T\ge0}\ \sum_t\Big[2z_t^\top w_t-\mathbf 1^\top\log(Sw_t)+\beta\lVert w_t\rVert^2\Big]+\gamma\sum_t\phi(w_t-w_{t-1})
-  \]
-  \begin{columns}[T]
-    \begin{column}{0.44\textwidth}
-      \textbf{$\phi=\lVert\cdot\rVert^2$ ($\ell_2$ coupling)}
-      \begin{itemize}\small\setlength\itemsep{1pt}
-        \item many small changes are cheap
-        \item the graph \alert{drifts slowly}
-      \end{itemize}
-    \end{column}
-    \begin{column}{0.52\textwidth}
-      \textbf{$\phi=\lVert\cdot\rVert_1$ (fused $\ell_1$)}: $\ \gamma\sum_t\sum_e\lvert w_{t,e}-w_{t-1,e}\rvert$
-      \begin{itemize}\small\setlength\itemsep{1pt}
-        \item a lasso on the \alert{changes}: most $w_{t,e}-w_{t-1,e}=0$ exactly
-        \item a jump costs its size, not its square: a few large jumps are cheap
-        \item graph \alert{piecewise constant} in time (total variation, as $\lVert\nabla I\rVert_1$ in image denoising)
-      \end{itemize}
-    \end{column}
-  \end{columns}
-  \vspace{0.4em}
-  \centering
-  change points $=$ windows where the graph moves: $\quad c_t=\dfrac{\lVert w_t-w_{t-1}\rVert_1}{\operatorname{mean}_s\lVert w_s\rVert_1}$
-\end{frame}
-\note{Un graphe par fenêtre, appris conjointement, avec un terme qui pénalise la variation du graphe entre deux fenêtres. Avec la norme l2 au carré, beaucoup de petits changements coûtent peu : le graphe dérive lentement. Avec la norme l1, on pénalise la valeur absolue du changement de chaque arête, comme le lasso : la plupart des changements deviennent exactement nuls, donc la plupart des arêtes ne bougent pas d'une fenêtre à l'autre, tandis qu'un grand saut ne coûte que sa taille. Le graphe devient constant par morceaux, comme une image débruitée par variation totale, et les ruptures sont les fenêtres où il bouge : on les lit sur le score c t. Côté algorithme, une variable duale de plus, dont le proximal est une simple troncature. Fenêtres : semaines, jours (où la variation totale débruite aussi des graphes appris sur 24 points), heures de la journée. (~1 min)}
-
-% ---------------------------------------------------------------
-\begin{frame}{Network change points on real data}
-  \[
-    c_t=\frac{\lVert w_t-w_{t-1}\rVert_1}{\operatorname{mean}_s\lVert w_s\rVert_1}
-  \]
-  \begin{columns}[T]
-    \begin{column}{0.5\textwidth}
-      \centering
-      \includegraphics[width=0.86\textwidth]{cp_real_weekly.png}
-
-      {\footnotesize weekly graphs (grey: holidays, breaks); hourly graphs (roads)}
-    \end{column}
-    \begin{column}{0.48\textwidth}
-      \centering
-      \includegraphics[width=0.86\textwidth]{cp_daily_tv.png}
-
-      {\footnotesize one graph per weekday (BDG2), $\gamma$ path and change days}
-    \end{column}
-  \end{columns}
-\end{frame}
-\note{Il n'y a pas de vérité terrain pour les ruptures : le calendrier sert de référence. À gauche, le score de changement des graphes hebdomadaires : il culmine à la Semaine sainte, en août et au 1er novembre pour les commerces, à la mi-mai, début septembre et aux vacances d'hiver pour les campus, et à 6–8 h et 20–21 h sur les routes, sans changement la nuit. Le modèle n'a jamais reçu ces dates.
-Pour la prédiction pure, le couplage l2 reste le meilleur (0,618 ; 0,422 ; 0,540), l1 à 0,6 \% près.
-À droite, un graphe par jour sur BDG2 : sans a priori, le graphe change tous les jours ; avec gamma = 3, la variation totale débruite et il reste 26 jours de rupture, aux débuts et fins de semestre, aux vacances de printemps et en août, au prix de graphes plus denses (19 arêtes par nœud au lieu de 6). (~55 s)}
-
-% ---------------------------------------------------------------
-\begin{frame}{Change points of one meter: dynamic programming}
+\begin{frame}{Change points of one Component: Constant graph assumption}
   \[
     c_i(a,b)=\underbrace{\textstyle\sum_t\lVert y_i(t)-\bar y_i\rVert^2}_{c_{L_2}}+\lambda\underbrace{\textstyle\sum_j\tilde W_{ij}\sum_t\big\lVert(y_i(t)-\bar y_i)-(y_j(t)-\bar y_j)\big\rVert^2}_{\text{graph smoothness of the deviations}}
   \]
@@ -260,29 +209,70 @@ Pour la prédiction pure, le couplage l2 reste le meilleur (0,618 ; 0,422 ; 0,54
 Les trois méthodes trouvent les grandes ruptures : l'arrêt de S78 en septembre, les hausses et baisses du bâtiment de campus. Avec et sans lissité, 50 à 67 \% des ruptures coïncident ; sans lissité on coupe aussi des événements propres au compteur, comme les jours bas de S78 début mars. Le graphe variable réagit au changement de voisins, pas de niveau.
 Pour le nombre de ruptures, le coude donne 1 à 4 ruptures, le BIC 4 à 12 : les courbes ne sont pas i.i.d. dans un régime, donc le BIC sur-segmente. (~1 min)}
 
-% ---------------------------------------------------------------
-\begin{frame}{Which change-point variant, when?}
-  \centering\small
-  \renewcommand{\arraystretch}{1.2}
-  \begin{tabular}{>{\raggedright\arraybackslash}p{0.22\textwidth}
-                  >{\raggedright\arraybackslash}p{0.26\textwidth}
-                  >{\raggedright\arraybackslash}p{0.42\textwidth}}
-    \toprule
-    variant & detects & relevant when \\
-    \midrule
-    $\ell_2$ coupling & slow drift of the network & tracking, prediction, few samples per window \\
-    fused $\ell_1$, weeks & joint change points & structure constant over weeks to months (terms, holidays) \\
-    fused $\ell_1$, days & change days & long regimes, few samples per graph; large $\gamma$ (26 days on BDG2) \\
-    DP, $c_{L_2}$ & level / shape changes of one meter & piecewise-stationary meter; any event of the meter \\
-    DP, $c_{L_2}$ + smoothness & changes relative to neighbours & regime changes, robust to the meter's isolated events \\
-    variable graph, node & change of neighbours & relational change at constant level \\
-    \bottomrule
-  \end{tabular}
+\begin{frame}{Network change points: piecewise-constant $W$ (time-dependent)}
+  \[
+    \min_{w_1..w_T\ge0}\ \sum_t\Big[2z_t^\top w_t-\mathbf 1^\top\log(Sw_t)+\beta\lVert w_t\rVert^2\Big]+\gamma\sum_t\phi(w_t-w_{t-1})
+  \]
+  \begin{columns}[T]
+    
+    \begin{column}{0.52\textwidth}
+      \textbf{$\phi=\lVert\cdot\rVert_1$ (fused $\ell_1$)}: $\ \gamma\sum_t\sum_e\lvert w_{t,e}-w_{t-1,e}\rvert$
+      \begin{itemize}\small\setlength\itemsep{1pt}
+        \item a lasso on the \alert{changes}: most $w_{t,e}-w_{t-1,e}=0$ exactly
+        \item a jump costs its size, not its square: a few large jumps are cheap
+        \item graph \alert{piecewise constant} in time (total variation)
+      \end{itemize}
+    \end{column}
+  \end{columns}
+  \vspace{0.4em}
+  \centering
+  change points $=$ windows where the graph moves: $\quad c_t=\dfrac{\lVert w_t-w_{t-1}\rVert_1}{\operatorname{mean}_s\lVert w_s\rVert_1}$
 \end{frame}
-\note{Le tableau de synthèse : l2 pour suivre et prédire, l1 pour segmenter le réseau, la programmation dynamique pour un compteur, avec ou sans lissité selon qu'on veut garder ses événements propres. (~40 s)}
+\note{Un graphe par fenêtre, appris conjointement, avec un terme qui pénalise la variation du graphe entre deux fenêtres. Avec la norme l2 au carré, beaucoup de petits changements coûtent peu : le graphe dérive lentement. Avec la norme l1, on pénalise la valeur absolue du changement de chaque arête, comme le lasso : la plupart des changements deviennent exactement nuls, donc la plupart des arêtes ne bougent pas d'une fenêtre à l'autre, tandis qu'un grand saut ne coûte que sa taille. Le graphe devient constant par morceaux, comme une image débruitée par variation totale, et les ruptures sont les fenêtres où il bouge : on les lit sur le score c t. Côté algorithme, une variable duale de plus, dont le proximal est une simple troncature. Fenêtres : semaines, jours (où la variation totale débruite aussi des graphes appris sur 24 points), 2 secondes pour les capteurs portés sur le corps. (~1 min)}
 
 % ---------------------------------------------------------------
-\begin{frame}{Single-component anomalies: one meter against its neighbours}
+\begin{frame}{Network change points on real data}
+  \[
+    c_t=\frac{\lVert w_t-w_{t-1}\rVert_1}{\operatorname{mean}_s\lVert w_s\rVert_1}
+  \]
+  \begin{columns}[T]
+    \begin{column}{0.5\textwidth}
+      \centering
+      \includegraphics[width=0.86\textwidth]{cp_real_weekly.png}
+
+      {\footnotesize weekly graphs (grey: holidays, breaks)}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \centering
+      \includegraphics[width=0.86\textwidth]{cp_daily_tv.png}
+
+      {\footnotesize one graph per weekday (BDG2), $\gamma$ path and change days}
+    \end{column}
+  \end{columns}
+\end{frame}
+\note{Pour les compteurs, il n'y a pas de vérité terrain : le calendrier sert de référence. À gauche, le score de changement des graphes hebdomadaires : il culmine à la Semaine sainte, en août et au 1er novembre pour les commerces, à la mi-mai, début septembre et aux vacances d'hiver pour les campus. Le modèle n'a jamais reçu ces dates.
+Pour la prédiction pure, le couplage l2 reste le meilleur (0,618 et 0,422), l1 à 0,6 \% près.
+À droite, un graphe par jour sur BDG2 : sans a priori, le graphe change tous les jours ; avec gamma = 3, la variation totale débruite et il reste 26 jours de rupture, aux débuts et fins de semestre, aux vacances de printemps et en août, au prix de graphes plus denses (19 arêtes par nœud au lieu de 6). (~55 s)}
+
+% ---------------------------------------------------------------
+\begin{frame}{Network change points: body-worn sensors}
+  \vspace{-0.5em}
+  \[
+    z_t:\ \text{distances between 9 body sensors in a 2-s window},\qquad c_t=\frac{\lVert w_t-w_{t-1}\rVert_1}{\operatorname{mean}_s\lVert w_s\rVert_1}
+  \]
+  \centering
+  \includegraphics[width=0.7\textwidth]{opportunity_postures.png}
+
+  \includegraphics[width=0.7\textwidth]{opportunity_change.png}
+\end{frame}
+\note{Ici la structure change vraiment dans le temps : neuf capteurs d'accélération portés par une personne (hanche, dos, bras, avant-bras, poignet, chaussures), un graphe toutes les 2 secondes, avec les distances normalisées dans chaque fenêtre, donc le graphe dit quelles parties du corps bougent ensemble, pas combien elles bougent. En haut, le graphe moyen par posture : debout, marche, assis, couché ne relient pas les mêmes parties du corps. Le graphe seul prédit la posture dans 77 \% des fenêtres, contre 36 \% pour la posture la plus fréquente.
+En bas, un enregistrement : le score de changement du graphe avec le terme l1, et en rouge les changements de posture étiquetés. Sur trois enregistrements de test, l1 détecte le mieux ces ruptures (AUC 0,685, contre 0,671 pour des fenêtres indépendantes et 0,668 pour l2), au niveau du simple changement d'énergie du mouvement (0,676) : un changement de posture modifie à la fois qui bouge avec qui et combien. (~1 min)}
+
+% ---------------------------------------------------------------
+% ---------------------------------------------------------------
+
+% ---------------------------------------------------------------
+\begin{frame}{Single-component anomalies}
   \[
     \big[(Z^{(\delta)}\circ\tilde W)\mathbf 1\big]_i=\underbrace{\lVert r_i-\bar r_i\rVert^2}_{\text{neighbour residual}}+\underbrace{\textstyle\sum_j\tilde W_{ij}\lVert r_j-\bar r_i\rVert^2}_{\text{neighbours' spread}},\qquad \bar r_i=\textstyle\sum_j\tilde W_{ij}r_j
   \]
@@ -296,21 +286,19 @@ Sur six types d'anomalies injectées dans des compteurs réels, il a la meilleur
 Sur la figure : les événements partagés par tous les compteurs sont des anomalies de groupe, pas des cibles. Le graphe reste silencieux, 0,7 à 1,2 \% des commerces signalés contre 4 à 7 \% pour les scores par compteur, et 18 \% les jours fériés. (~1 min)}
 
 % ---------------------------------------------------------------
-\begin{frame}{Single-component hourly anomalies: is graph smoothness enough?}
+\begin{frame}{Can graph smoothness replace a multivariate AR?}
   \vspace{-0.4em}
   \begin{gather*}
-    s^\lambda_i(t)=\underbrace{\tilde e_i(t)^2}_{\text{univariate AR}}+\lambda\underbrace{\textstyle\sum_j\tilde W_{ij}\big(\tilde e_i(t)-\tilde e_j(t)\big)^2}_{\text{graph smoothness}}
-    \qquad\text{vs}\qquad
-    u_i(t)=\frac{(\Theta v(t))_i}{\sqrt{\Theta_{ii}}}\\
-    v:\ \text{univariate or joint AR innovations},\qquad \Theta=aI+bL\ \text{(graph)}\ \text{or free}
+    \text{A:}\ \ \tilde\varepsilon_i(t)^2,\quad \tilde\varepsilon(t)=\tilde r(t)-\textstyle\sum_{k\in\{1,2,3,24\}}A_k\,\tilde r(t-k)\ \ \text{(multivariate AR)}\\
+    \text{B:}\ \ \underbrace{\tilde e_i(t)^2}_{\text{univariate AR of meter } i}+\ \lambda\,\underbrace{\Big(\tilde r_i(t)-\textstyle\sum_j\tilde W_{ij}\,\tilde r_j(t)\Big)^2}_{\text{graph prediction (neighbours)}}
   \end{gather*}
   \centering
-  \includegraphics[width=0.9\textwidth]{ar_smoothness_lambda.png}
+  \includegraphics[width=0.92\textwidth]{ar_smoothness_lambda.png}
 \end{frame}
-\note{Question : ajouter un terme de lissité sur le graphe à l'écart d'un AR univarié suffit-il à caractériser les anomalies d'une composante d'une série multivariée ? On compare à l'écart d'un modèle AR joint, un VAR sur tous les compteurs, lu conditionnellement aux autres compteurs à la même heure. Le lien : un champ de Markov gaussien sur le graphe, de précision a I plus b L, a pour énergie exactement l'écart plus le terme de lissité.
-On injecte cinq types d'anomalies dans un seul compteur : pic, changement de niveau, compteur bloqué, décalage de 3 heures, copie de la semaine précédente, plus des événements de groupe qui ne sont pas des cibles.
-Sur la figure, en bleu, l'AP en fonction de lambda : le terme de lissité n'aide pas (lambda optimal 0 sur GoiEner, gain de 0,001 sur BDG2). Les lignes : conditionnel aux voisins du graphe 0,042 et 0,057 ; à tous les compteurs 0,043 et 0,063 ; AR joint conditionnel 0,050 et 0,079, le meilleur. La précision du graphe ne capture que 23 à 24 \% du gain de vraisemblance de la précision libre.
-Réponse : non, la lissité ne suffit pas. Elle voit l'accord avec quelques voisins à la même heure, pas les retards croisés ni les dépendances hors du graphe. Son seul apport : moins de fausses alarmes sur les événements de groupe (2 à 5 \% contre 13 à 25 \%). (~1 min)}
+\note{La question : pour détecter une anomalie d'un seul compteur dans une série multivariée, a-t-on besoin d'un AR multivarié, ou suffit-il de l'AR du compteur seul plus la prédiction par ses voisins dans le graphe ? A : l'écart à la prédiction d'un VAR sur tous les compteurs. B : l'écart à l'AR du compteur seul, plus lambda fois l'écart à la moyenne pondérée de ses voisins à la même heure, sur les séries normalisées, comme pour les anomalies journalières.
+On injecte cinq types d'anomalies dans un seul compteur, plus des événements de groupe qui ne sont pas des cibles. Sur la figure, l'AP de B en fonction de lambda : lambda nul, c'est l'AR univarié seul ; lambda infini, la prédiction par le graphe seule ; la ligne pointillée, c'est A.
+Résultat : B égale A sur les commerces (0,045 contre 0,045) et le dépasse sur les campus (0,075 contre 0,058), surtout pour les changements de niveau (rappel 0,55 contre 0,29). Et B signale beaucoup moins de compteurs pendant les événements de groupe (6 et 10 \% contre 13 et 27 \%), car les voisins à la même heure absorbent ce que les compteurs partagent.
+Réponse : oui, l'AR du compteur plus la prédiction du graphe remplace l'AR multivarié, avec 24 coefficients et 6 voisins par compteur au lieu de 400 coefficients. (~1 min)}
 
 % ---------------------------------------------------------------
 \begin{frame}{Conclusions}
@@ -321,15 +309,15 @@ Réponse : non, la lissité ne suffit pas. Elle voit l'accord avec quelques vois
         \item[\pro] one solver for time series: change $Z$, add a prior term; online in 10 ms
         \item[\pro] fused $\ell_1$: change points of the network, aligned with the calendar
         \item[\pro] DP with graph smoothness: regime changes relative to the neighbours
-        \item[\pro] graph as the reference for single-component anomalies, quiet on group events
+        \item[\pro] univariate AR + graph prediction $\geq$ multivariate AR for single-component anomalies, quiet on group events
+        \item[\pro] body-worn sensors: the graph alone predicts the posture (77\%)
       \end{itemize}
     \end{column}
     \begin{column}{0.48\textwidth}
       \textbf{Limits}
       \begin{itemize}\small
         \item[\con] exact segmentation and best graphs at different $\gamma$
-        \item[\con] graph smoothness $<$ joint AR for hourly single-component anomalies
-        \item[\con] no ground-truth graph or labelled anomalies on real data
+        \item[\con] no ground-truth graph; anomalies are injected into real meters
         \item[\con] one year per dataset, coarse grids
       \end{itemize}
     \end{column}
@@ -346,7 +334,7 @@ Réponse : non, la lissité ne suffit pas. Elle voit l'accord avec quelques vois
   {\normalsize\mdseries\setlength{\fboxsep}{6pt}
   \colorbox{white}{\color{black}\qrcode[hyperlink,height=2.6cm]{\urlRepo}}\\[6pt]
   \href{\urlRepo}{\textbf{Code and notebooks}}\\[2pt]
-  {\footnotesize notebooks 05--06 (article), 10--17 (time series)}}
+  {\footnotesize notebooks 05--06 (article), 10--18 (time series)}}
 \end{frame}
 
 % ---------------------------------------------------------------

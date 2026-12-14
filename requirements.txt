@@ -12,9 +12,6 @@ networkx>=3.0
 scikit-learn>=1.2
 joblib>=1.2
 
-# METR-LA speeds (data/real/extension/metr_la/metr-la.h5), notebooks 14-15
-h5py>=3.10
-
 # decoding data/reel_graphs/*/data_raw
 pyarrow>=12.0      # MNIST parquet
 pillow>=9.0        # MNIST PNG payloads

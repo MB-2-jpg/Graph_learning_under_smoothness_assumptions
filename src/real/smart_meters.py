@@ -254,42 +254,6 @@ def profile_rmse(M, P=None):
     return float(np.sqrt(np.mean((M.X - P[:, M.how])[:, M.is_test] ** 2)))
 
 
-def load_metr_la(seed_split=4):
-    import h5py
-    d = EXT / "metr_la"
-    with h5py.File(d / "metr-la.h5", "r") as f:
-        X = f["df/block0_values"][:].T.astype(float)
-        t = pd.to_datetime(f["df/axis1"][:])
-        ids = [c.decode() for c in f["df/block0_items"][:]]
-    X[X == 0] = np.nan
-    keep = np.isnan(X).mean(0) <= 0.5
-    day = np.asarray((t.normalize() - t.normalize()[0]).days)
-    tod = np.asarray(t.hour * 12 + t.minute // 5)
-    wd = np.asarray(t.dayofweek < 5) & keep
-    days = np.unique(day[wd])
-    role = np.arange(days.size) % seed_split
-    train = wd & np.isin(day, days[role <= 1])
-    val = wd & np.isin(day, days[role == 2])
-    test = wd & np.isin(day, days[role == 3])
-    X = pd.DataFrame(X.T).interpolate(limit=12, limit_area="inside").to_numpy().T
-    prof = np.stack([np.nanmedian(X[:, train & (tod == k)], 1) for k in range(288)], 1)
-    X = np.where(np.isnan(X), prof[:, tod], X)
-    mu, sd = X[:, train].mean(1, keepdims=True), X[:, train].std(1, keepdims=True)
-    Xs = (X - mu) / sd
-    R = Xs - ((prof - mu) / sd)[:, tod]
-    idx = {s: k for k, s in enumerate(ids)}
-    m = len(ids)
-    Dm = np.full((m, m), np.inf)
-    for a, b, c in pd.read_csv(d / "distances_la_2012.csv").itertuples(index=False):
-        if str(a) in idx and str(b) in idx:
-            Dm[idx[str(a)], idx[str(b)]] = c
-    A = np.exp(-(Dm / Dm[np.isfinite(Dm)].std()) ** 2)
-    A[A < 0.1] = 0.0
-    np.fill_diagonal(A, 0.0)
-    A = np.maximum(A, A.T)
-    return dict(X=Xs, R=R, tod=tod, day=day, train=train, val=val, test=test, ids=np.array(ids), road=A)
-
-
 def weekly_windows(M, seed=0):
     rng = np.random.default_rng(seed)
     held = np.array([rng.choice(7, 2, replace=False) for _ in range(52)])
@@ -300,13 +264,6 @@ def weekly_windows(M, seed=0):
     P = np.stack([M.X[:, fit & (M.how == h)].mean(1) for h in range(168)], 1)
     Z = np.stack([zvec(M.X[:, fit & (M.week == t)]) for t in range(52)])
     return dict(R=M.X - P[:, M.how], Z=Z, val=val, te=te, fit=fit, win=M.week)
-
-
-def metr_windows(L, hours=2):
-    w = L["tod"] // (12 * hours)
-    held = L["val"] | L["test"]
-    return dict(R=L["R"][:, held], win=w[held], val=L["val"][held], te=L["test"][held], road=gl.W_to_vec(L["road"]),
-                Z=np.stack([zvec(L["X"][:, L["train"] & (w == b)]) for b in range(24 // hours)]))
 
 
 def window_scores(S, Ws, lams=(0.01, 0.1, 0.3, 1.0)):
@@ -327,8 +284,6 @@ def window_scores(S, Ws, lams=(0.01, 0.1, 0.3, 1.0)):
     k = ev.mean(1).argmin()
     out = dict(val=float(np.sqrt(ev[k].mean())), test=float(np.sqrt(et[k].mean())), test_windows=et[k],
                density=np.array([density(w) for w in Ws]))
-    if "road" in S:
-        out["F_road"] = np.array([mt.f_measure(w, S["road"]) for w in Ws])
     return out
 
 
