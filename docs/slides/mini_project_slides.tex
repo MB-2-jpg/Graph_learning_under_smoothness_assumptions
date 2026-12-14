@@ -309,7 +309,33 @@ Sur la figure : les événements partagés par tous les compteurs sont des anoma
     \text{B:}\ \ \underbrace{\tilde e_i(t)^2}_{\text{univariate AR of meter } i}+\ \lambda\,\underbrace{\Big(\tilde r_i(t)-\textstyle\sum_j\tilde W_{ij}\,\tilde r_j(t)\Big)^2}_{\text{graph prediction (neighbours)}}
   \end{gather*}
   \centering
-  \includegraphics[width=0.92\textwidth]{ar_smoothness_lambda.png}
+  \begin{columns}[c]
+    \begin{column}{0.55\textwidth}
+      \centering
+      \includegraphics[width=\textwidth]{ar_smoothness_lambda.png}
+
+      {\scriptsize AP against $\lambda$; dotted: A}
+    \end{column}
+    \begin{column}{0.44\textwidth}
+      \centering\scriptsize
+      \setlength{\tabcolsep}{3pt}
+      \begin{tabular}{@{}lcccc@{}}
+        \toprule
+        & \multicolumn{2}{c}{AUC} & \multicolumn{2}{c}{AP} \\
+        \cmidrule(lr){2-3}\cmidrule(l){4-5}
+        score & Goi. & BDG2 & Goi. & BDG2 \\
+        \midrule
+        AR only ($\lambda=0$) & 0.629 & 0.636 & 0.040 & 0.050 \\
+        graph only ($\lambda=\infty$) & 0.638 & 0.657 & 0.038 & 0.068 \\
+        \textbf{B} ($\lambda^\star=1$, 8) & \textbf{0.647} & \textbf{0.669} & \textbf{0.045} & \textbf{0.076} \\
+        \textbf{A} multivariate AR & 0.632 & 0.657 & \textbf{0.045} & 0.058 \\
+        \midrule
+        \multicolumn{5}{@{}l}{group events flagged: B 6 / 10\%, A 13 / 27\%} \\
+        \multicolumn{5}{@{}l}{level changes caught (BDG2): B 55\%, A 29\%} \\
+        \bottomrule
+      \end{tabular}
+    \end{column}
+  \end{columns}
 \end{frame}
 \note{Les cellules interpolées de BDG2 (diagnostic D1) ne sont ni injectées ni évaluées. La question : pour détecter une anomalie d'un seul compteur dans une série multivariée, a-t-on besoin d'un AR multivarié, ou suffit-il de l'AR du compteur seul plus la prédiction par ses voisins dans le graphe ? A : l'écart à la prédiction d'un VAR sur tous les compteurs. B : l'écart à l'AR du compteur seul, plus lambda fois l'écart à la moyenne pondérée de ses voisins à la même heure, sur les séries normalisées, comme pour les anomalies journalières.
 On injecte cinq types d'anomalies dans un seul compteur, plus des événements de groupe qui ne sont pas des cibles. Sur la figure, l'AP de B en fonction de lambda : lambda nul, c'est l'AR univarié seul ; lambda infini, la prédiction par le graphe seule ; la ligne pointillée, c'est A.

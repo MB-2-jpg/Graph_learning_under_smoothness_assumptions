@@ -170,7 +170,7 @@ graph that recovers the BDG2 campuses (site ARI 0.70 vs 0.22), as the residual c
 
 \begin{figure}[!ht]
 \centering
-\includegraphics[width=0.52\textwidth]{cp_dp_meters.png}
+\includegraphics[width=0.42\textwidth]{cp_dp_meters.png}
 \caption{Six change points per method, shop S78 (left) and BDG2 Hog\_services\_Adrianna (right), segments in alternating colours with their means. Rows:
 variable graph (grey: node change score), DP with graph smoothness ($\lambda=1$), DP with $c_{L_2}$ ($\lambda=0$). Dark ticks: holidays.}
 \label{fig:dp}
@@ -186,8 +186,8 @@ its level. The elbow gives 1--4 change points, BIC 4--12: daily curves are not i
 0.422), $\ell_1$ within 0.6\%, one static graph 6--20\% worse. At that $\gamma$, $\ell_1$ does not segment, but its change score peaks at
 Holy Week, August and 1 November (shops), mid-May, early September and the winter break (campuses): calendar events never
 given to the model (Appendix~\ref{app:cp}).
-With one graph per weekday (BDG2), the graph changes every day without the prior; at $\gamma=3$, 26 change days remain, at the
-starts and ends of terms, spring break and August, but the graphs are denser (19 edges/node instead of 6).
+With one graph per weekday (BDG2), the prior leaves 26 change days ($\gamma=3$), at the starts and ends of terms, spring break and
+August, with denser graphs.
 
 \paragraph{Network, time-dependent structure: body-worn sensors.} With one graph per 2 s (2993 windows, 471 posture switches), the graph alone predicts the
 posture in 77\% of the windows (most frequent: 36\%; motion energy: 76\%): the structure changes with the activity (D2, D3). The fused $\ell_1$
@@ -196,15 +196,15 @@ change score detects the switches best (AUC 0.685 on three recordings, $\gamma$ 
 
 \begin{table}[!ht]
 \centering\footnotesize
-\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{3.1cm} >{\raggedright\arraybackslash}p{4.2cm} >{\raggedright\arraybackslash}X@{}}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{3.3cm} >{\raggedright\arraybackslash}p{5.4cm} >{\raggedright\arraybackslash}X@{}}
 \toprule
 variant & detects & relevant when \\
 \midrule
-$\ell_2$ coupling & slow drift of the network & tracking, prediction (not fast switches: it smooths them away) \\
-fused $\ell_1$, weekly graphs & joint change points of the network & structure constant over weeks to months (terms, holidays) \\
-fused $\ell_1$, short windows & change days; posture switches & few samples per graph (TV denoises); days (campuses), 2 s (body) \\
-DP, $c_{L_2}$ & level and shape changes of one meter & piecewise-stationary meter; any event of the meter \\
-DP, $c_{L_2}$ + smoothness & changes relative to the neighbours & regime changes, ignoring events the meter shares or does alone \\
+$\ell_2$ coupling & slow drift of the network & tracking, prediction; not fast switches \\
+fused $\ell_1$, weeks & joint change points of the network & structure constant over weeks (terms, holidays) \\
+fused $\ell_1$, days / 2 s & change days; posture switches & few samples per graph, the TV denoises \\
+DP, $c_{L_2}$ & level / shape changes of one meter & any event of a piecewise-stationary meter \\
+DP, $c_{L_2}$ + smoothness & changes relative to the neighbours & regime changes, not the meter's isolated events \\
 \bottomrule
 \end{tabularx}
 \caption{Change-point variants and when each one is relevant.}
@@ -215,14 +215,30 @@ DP, $c_{L_2}$ + smoothness & changes relative to the neighbours & regime changes
 
 \paragraph{Injected anomalies} (one meter on one day: spike, level, flattened day, clock shift, night load, copied day; 4\% of
 test meter-days; BDG2 interpolated cells neither injected nor scored, D1). The
-neighbour residual ranks best (AUC 0.68 / 0.78 vs 0.53--0.70 for the per-meter scores, Table~\ref{tab:anom} in the appendix); dropping the neighbours' spread of~\eqref{eq:score} raises the AP from 0.083 to
-0.101 and from 0.155 to 0.210. The matrix profile catches spikes, the graph level changes, clock
+neighbour residual ranks best (AUC 0.68 / 0.78 vs 0.53--0.70 for the per-meter scores, Table~\ref{tab:anom}); dropping the
+neighbours' spread of~\eqref{eq:score} raises the AP by 22--35\%. The matrix profile catches spikes, the graph level changes, clock
 shifts and copied days. Group events are not targets, and the graph scores stay quiet on them.
 \paragraph{Hourly anomalies: can the graph replace a multivariate AR?} Five types injected into one meter, and group events
-(Appendix~\ref{app:anom}). Average precision, GoiEner / BDG2 (random 0.012): (A) multivariate AR 0.045 / 0.058; (B) univariate AR +
-graph prediction 0.045 / 0.076 (univariate AR alone 0.040 / 0.050). B matches A on the shops, beats it on the campuses (level
-changes: recall 0.55 vs 0.29) and flags fewer meters during group events (6 / 10\% vs 13 / 27\%), with 24 AR coefficients and 6
-neighbours per meter instead of 400.
+(Table~\ref{tab:ab}, Appendix~\ref{app:anom}). B matches A on the shops, beats it on the campuses, mostly on level changes, and flags
+fewer meters during group events, with 30 parameters per meter instead of 400.
+
+\begin{center}\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+& \multicolumn{2}{c}{AUC} & \multicolumn{2}{c}{AP (random 0.012)} & level changes & group events \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+score & GoiEner & BDG2 & GoiEner & BDG2 & caught, BDG2 & flagged \\
+\midrule
+univariate AR ($\lambda=0$) & 0.629 & 0.636 & 0.040 & 0.050 & 26\% & 13 / 25\% \\
+graph prediction ($\lambda=\infty$) & 0.638 & 0.657 & 0.038 & 0.068 & 55\% & 1 / 1\% \\
+\textbf{B}: AR $+\lambda^\star$ graph ($\lambda^\star=1$, 8) & \textbf{0.647} & \textbf{0.669} & \textbf{0.045} & \textbf{0.076} & \textbf{55\%} & 6 / 10\% \\
+\textbf{A}: multivariate AR & 0.632 & 0.657 & \textbf{0.045} & 0.058 & 29\% & 13 / 27\% \\
+\bottomrule
+\end{tabular}
+\captionof{table}{Hourly single-component anomalies (3 test injections; threshold: 1\% false positives).}
+\label{tab:ab}
+\end{center}
 
 \paragraph{Conclusion.} Smoothness holds piecewise in time: its breaks are change points, and with each meter's own AR the graph
 detects single-component anomalies as well as a multivariate AR.
