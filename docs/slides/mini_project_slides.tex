@@ -178,6 +178,22 @@ Diagnostic : les commerces sont très hétérogènes (coefficient de variation d
 Nettoyage avant de calculer Z : valeurs aberrantes par AR, compteurs bloqués, tendance STL, puis filtre de Butterworth. Cela change 29 à 42 \% des arêtes et rend le graphe plus reproductible (F de 0,71 à 0,77 sur BDG2). (~50 s)}
 
 % ---------------------------------------------------------------
+\begin{frame}{Diagnosis: missing values, groups, drift, cycles}
+  \vspace{-0.5em}
+  \begin{gather*}
+    \textbf{D2: }\bar\rho_{\text{within}}\ \text{vs}\ \bar\rho_{\text{between groups}}\qquad
+    \textbf{D4: }\rho(24\,\text{h}),\ \rho(168\,\text{h})\\
+    \textbf{D3: }\operatorname{RMS}\big(C_b-C_{b'}\big),\ C_b:\ \text{correlation matrix of block } b
+  \end{gather*}
+  \centering
+  \includegraphics[width=0.95\textwidth]{diagnosis.png}
+\end{frame}
+\note{Diagnostic des trois jeux de données, la partie BDG2 par Erwan. D1, valeurs manquantes : 0,19 \% des cellules de BDG2 ont été interpolées dans la source (66 compteurs, trous jusqu'à 48 h) ; on ne les utilise ni pour injecter ni pour évaluer les anomalies. GoiEner n'en a pas, les capteurs portés ont perdu 0,9 \% des échantillons.
+D2, groupes : les compteurs d'un même campus sont plus corrélés qu'entre campus (0,46 contre 0,32), et bien plus une fois retirés la tendance et les profils journaliers et hebdomadaires (0,29 contre 0,06). Pour le corps, les régions bougent ensemble en marchant (0,29 contre 0,22), presque pas assis.
+D3, dérive, à droite : les matrices de corrélation de blocs de 4 semaines diffèrent de 0,17 à 0,23 en RMS, davantage sur les résidus ; pour le corps, 0,36 entre postures différentes contre 0,29 à posture égale : les relations changent dans le temps, d'où les graphes variables.
+D4, cycles, à gauche et au milieu : autocorrélation 0,62 à 0,80 à 24 h et 0,70 à 0,77 à 168 h, cycle de pas de 0,67 s pour le corps ; les moyennes journalières ne sont stationnaires que pour 38 et 24 compteurs sur 100, 97 et 83 après retrait des profils. (~1 min)}
+
+% ---------------------------------------------------------------
 \begin{frame}{Preprocessing: signal models and graph signals}
   \vspace{-0.3em}
   \[
@@ -191,7 +207,7 @@ Nettoyage avant de calculer Z : valeurs aberrantes par AR, compteurs bloqués, t
 \note{Avant de calculer Z, chaque compteur est analysé et nettoyé. Le spectre est estimé par un périodogramme moyenné sur des fenêtres de Hann, plus stable et avec moins de fuite spectrale ; on y lit le plancher de bruit. Les tests de stationnarité (Dickey–Fuller augmenté et KPSS) montrent que 84 et 93 \% des compteurs bruts ne sont pas stationnaires en niveau, aucun après nettoyage.
 Un modèle tendance plus saisonnalité, ajusté par moindres carrés (tendance polynomiale et 21 harmoniques de la semaine), explique 53 et 70 \% de la variance ; son résidu reste autocorrélé à 1 h et 24 h, d'où les modèles AR pour les écarts. La SSA, avec une fenêtre d'une semaine, et un filtre médian sur les valeurs extrêmes donnent presque le même Z que notre nettoyage (Spearman 0,97 à 0,99).
 Sur la figure, les compteurs vus comme des signaux sur le graphe appris : la lissité de chaque heure, qui varie selon les jours et suit le cycle de la journée, et le spectre du graphe : 48 et 68 \% de l'énergie dans les 20 \% de plus basses fréquences, contre 20 \% pour un bruit blanc. L'hypothèse de lissité tient donc, mais pas uniformément dans le temps.
-Résultat marquant : le graphe appris sur le résidu de tendance plus saisonnalité retrouve les campus de BDG2 (ARI 0,70 contre 0,22) : au-delà de la forme journalière, les bâtiments d'un campus partagent la météo et les événements. Un filtre passe-bas sur le graphe, lui, est circulaire. (~1 min)}
+Résultat marquant : le graphe appris sur le résidu de tendance plus saisonnalité retrouve les campus de BDG2 (ARI 0,70 contre 0,22), comme le prédisent les corrélations des résidus du diagnostic D2 : au-delà de la forme journalière, les bâtiments d'un campus partagent la météo et les événements. Un filtre passe-bas sur le graphe, lui, est circulaire. (~1 min)}
 
 % ---------------------------------------------------------------
 \section{Multivariate time series: change points and single-component anomalies}
@@ -240,7 +256,7 @@ Pour le nombre de ruptures, le coude donne 1 à 4 ruptures, le BIC 4 à 12 : les
       \centering
       \includegraphics[width=0.86\textwidth]{cp_real_weekly.png}
 
-      {\footnotesize weekly graphs (grey: holidays, breaks)}
+      {\footnotesize weekly graphs (grey: holidays, breaks); \alert{D3}: the relations drift}
     \end{column}
     \begin{column}{0.48\textwidth}
       \centering
@@ -250,7 +266,7 @@ Pour le nombre de ruptures, le coude donne 1 à 4 ruptures, le BIC 4 à 12 : les
     \end{column}
   \end{columns}
 \end{frame}
-\note{Pour les compteurs, il n'y a pas de vérité terrain : le calendrier sert de référence. À gauche, le score de changement des graphes hebdomadaires : il culmine à la Semaine sainte, en août et au 1er novembre pour les commerces, à la mi-mai, début septembre et aux vacances d'hiver pour les campus. Le modèle n'a jamais reçu ces dates.
+\note{Le diagnostic D3 montre que les relations entre compteurs dérivent dans le temps. Pour les compteurs, il n'y a pas de vérité terrain : le calendrier sert de référence. À gauche, le score de changement des graphes hebdomadaires : il culmine à la Semaine sainte, en août et au 1er novembre pour les commerces, à la mi-mai, début septembre et aux vacances d'hiver pour les campus. Le modèle n'a jamais reçu ces dates.
 Pour la prédiction pure, le couplage l2 reste le meilleur (0,618 et 0,422), l1 à 0,6 \% près.
 À droite, un graphe par jour sur BDG2 : sans a priori, le graphe change tous les jours ; avec gamma = 3, la variation totale débruite et il reste 26 jours de rupture, aux débuts et fins de semestre, aux vacances de printemps et en août, au prix de graphes plus denses (19 arêtes par nœud au lieu de 6). (~55 s)}
 
@@ -279,10 +295,10 @@ En bas, un enregistrement : le score de changement du graphe avec le terme l1, e
   \centering
   \includegraphics[width=0.95\textwidth]{anomaly_events.png}
 
-  {\footnotesize share of meters flagged on group events (1\% false positives on ordinary days); left GoiEner, right BDG2}
+  {\footnotesize share of meters flagged on group events (1\% false positives on ordinary days); left GoiEner, right BDG2; \alert{D1}: BDG2 interpolated cells excluded}
 \end{frame}
 \note{La cible : une anomalie d'une seule composante, un compteur un jour donné, jugé par rapport à ses voisins dans le graphe ; pas les anomalies de groupe. Le score demandé, la ligne de Z fois W, se décompose en deux termes ; le second, la dispersion des voisins, ne dépend pas du compteur testé, on le retire : c'est le résidu aux voisins.
-Sur six types d'anomalies injectées dans des compteurs réels, il a la meilleure AUC (0,68 et 0,79 contre 0,53 à 0,70), et retirer la dispersion fait passer l'AP de 0,08 à 0,10 et de 0,16 à 0,22. Il est à égalité avec le matrix profile brut en AP ; le matrix profile trouve les pics, le graphe les changements de niveau, les décalages d'horloge et les jours copiés.
+Sur six types d'anomalies injectées dans des compteurs réels, il a la meilleure AUC (0,68 et 0,78 contre 0,53 à 0,70), et retirer la dispersion fait passer l'AP de 0,08 à 0,10 et de 0,16 à 0,21. Il est à égalité avec le matrix profile brut en AP ; le matrix profile trouve les pics, le graphe les changements de niveau, les décalages d'horloge et les jours copiés.
 Sur la figure : les événements partagés par tous les compteurs sont des anomalies de groupe, pas des cibles. Le graphe reste silencieux, 0,7 à 1,2 \% des commerces signalés contre 4 à 7 \% pour les scores par compteur, et 18 \% les jours fériés. (~1 min)}
 
 % ---------------------------------------------------------------
@@ -295,9 +311,9 @@ Sur la figure : les événements partagés par tous les compteurs sont des anoma
   \centering
   \includegraphics[width=0.92\textwidth]{ar_smoothness_lambda.png}
 \end{frame}
-\note{La question : pour détecter une anomalie d'un seul compteur dans une série multivariée, a-t-on besoin d'un AR multivarié, ou suffit-il de l'AR du compteur seul plus la prédiction par ses voisins dans le graphe ? A : l'écart à la prédiction d'un VAR sur tous les compteurs. B : l'écart à l'AR du compteur seul, plus lambda fois l'écart à la moyenne pondérée de ses voisins à la même heure, sur les séries normalisées, comme pour les anomalies journalières.
+\note{Les cellules interpolées de BDG2 (diagnostic D1) ne sont ni injectées ni évaluées. La question : pour détecter une anomalie d'un seul compteur dans une série multivariée, a-t-on besoin d'un AR multivarié, ou suffit-il de l'AR du compteur seul plus la prédiction par ses voisins dans le graphe ? A : l'écart à la prédiction d'un VAR sur tous les compteurs. B : l'écart à l'AR du compteur seul, plus lambda fois l'écart à la moyenne pondérée de ses voisins à la même heure, sur les séries normalisées, comme pour les anomalies journalières.
 On injecte cinq types d'anomalies dans un seul compteur, plus des événements de groupe qui ne sont pas des cibles. Sur la figure, l'AP de B en fonction de lambda : lambda nul, c'est l'AR univarié seul ; lambda infini, la prédiction par le graphe seule ; la ligne pointillée, c'est A.
-Résultat : B égale A sur les commerces (0,045 contre 0,045) et le dépasse sur les campus (0,075 contre 0,058), surtout pour les changements de niveau (rappel 0,55 contre 0,29). Et B signale beaucoup moins de compteurs pendant les événements de groupe (6 et 10 \% contre 13 et 27 \%), car les voisins à la même heure absorbent ce que les compteurs partagent.
+Résultat : B égale A sur les commerces (0,045 contre 0,045) et le dépasse sur les campus (0,076 contre 0,058), surtout pour les changements de niveau (rappel 0,55 contre 0,29). Et B signale beaucoup moins de compteurs pendant les événements de groupe (6 et 10 \% contre 13 et 27 \%), car les voisins à la même heure absorbent ce que les compteurs partagent.
 Réponse : oui, l'AR du compteur plus la prédiction du graphe remplace l'AR multivarié, avec 24 coefficients et 6 voisins par compteur au lieu de 400 coefficients. (~1 min)}
 
 % ---------------------------------------------------------------

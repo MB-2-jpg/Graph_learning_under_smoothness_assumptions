@@ -134,17 +134,20 @@ neighbours, $b^\lambda_i(t)=\tilde e_i(t)^2+\lambda\big(\tilde r_i(t)-\sum_j\til
 
 \begin{figure}[!ht]
 \centering
-\includegraphics[width=0.66\textwidth]{data_overview.png}
+\includegraphics[width=0.62\textwidth]{data_overview.png}
 \caption{Three meters per dataset (load / mean): one week (left), daily means over the year (right).}
 \label{fig:data}
 \end{figure}
 
-\paragraph{Diagnosis (Fig.~\ref{fig:data}, Appendix~\ref{app:prep}).} The shops are heterogeneous (coefficient
-of variation 0.5--2.1, BDG2 0.16--0.59); the STL trend~\cite{cleveland1990} holds 7\% of the variance on GoiEner, 24\% on BDG2
-(season, academic calendar); the periodogram, averaged over Hann windows against leakage, peaks at 1 week, 1 day, 12 h above a
-noise floor (periods $<3$ h) 15~dB (GoiEner) and 21~dB (BDG2) down; at most 2.3\% of a meter's samples are in flat runs $\ge24$ h.
-The KPSS test rejects level stationarity for 84\% / 93\% of the raw meters, and for none once cleaned. Meters change regime during the year
-(S28 in November) and holidays move whole groups of meters: one static graph is only valid piecewise, hence change points.
+\paragraph{Diagnosis (Fig.~\ref{fig:data}, Appendix~\ref{app:prep}; BDG2 part by E.~Azouaou).} \textbf{(D1) Missing values}: 0.19\%
+of the BDG2 cells were interpolated in the source (66 meters, gaps up to 48 h); GoiEner has none (0.04\% flat runs $\ge24$ h); the
+body sensors lost 0.9\% of their samples (gaps up to 27 s). \textbf{(D2) Groups}: meters correlate more within a campus than across
+(0.46 vs 0.32), far more once trend and daily and weekly profiles are removed (0.29 vs 0.06); body regions move together while
+walking (0.29 vs 0.22), hardly while sitting (0.07 vs 0.00). \textbf{(D3) Drift}: correlation matrices of 4-week blocks differ by
+0.17--0.23 RMS (0.23--0.31 on the residuals), 1-minute blocks of the body sensors by 0.36 across postures vs 0.29 within: the
+relations change over time. \textbf{(D4) Cycles and stationarity}: autocorrelation 0.62--0.80 at 24 h, 0.70--0.77 at 168 h; trend +
+profiles explain 55\% / 62\% of the variance; daily means are stationary (ADF and KPSS) for 38 / 24 of 100 meters, 97 / 83 once these are
+removed; the body sensors have a 0.67-s step cycle.
 
 \paragraph{Cleaning before computing $Z$.} Outliers: AR(24) error on the residual, $|e|>6\hat\sigma_e$
 replaced by AR interpolation (0.5\% / 0.2\% of samples). Stuck runs $\ge24$ h: AR interpolation. Trend: STL, period 168 h. Noise:
@@ -154,12 +157,11 @@ halves of the year (edge F 0.68$\to$0.70, 0.71$\to$0.77). DTW gives the same $Z$
 reproducible graph on GoiEner (0.62 vs 0.70): the Euclidean distance is kept.
 
 \paragraph{Signal models and graph signals (Appendix~\ref{app:prep}).} A least-squares model, polynomial trend (degree $\le5$ by BIC)
-plus 21 harmonics of the week, explains 53\% / 70\% of the variance; its residual stays autocorrelated at 1 h and 24 h, hence AR
-models for the deviations. SSA (one-week window, leading components grouped by period into trend and seasonality) and a median
-filter on quantile outliers give almost the same $Z$ as the cleaning above (Spearman 0.97--0.99). As graph signals, the hourly residuals keep
-48\% / 68\% of their energy in the 20\% lowest graph frequencies (20\% for white noise): smooth on the learnt graph, less at some
-hours of every day and in some weeks. The residual of trend + seasonality, the co-movements beyond the calendar shape, gives a
-graph that recovers the BDG2 campuses (site ARI 0.70 vs 0.22): buildings of a campus share weather and events.
+plus 21 harmonics of the week, explains 53\% / 70\% of the variance; its residual stays autocorrelated at 1 h and 24 h (D4), hence AR
+models for the deviations. SSA (one-week window) and a median
+filter on quantile outliers give almost the same $Z$ (Spearman 0.97--0.99). As graph signals, the hourly residuals keep
+48\% / 68\% of their energy in the 20\% lowest graph frequencies (20\% for white noise). The residual of trend + seasonality, the co-movements beyond the calendar shape, gives a
+graph that recovers the BDG2 campuses (site ARI 0.70 vs 0.22), as the residual correlations predict (D2).
 
 % =====================================================================
 \section{Results}
@@ -180,7 +182,7 @@ points coincide ($\pm7$ days); they differ on events of the meter alone (S78's l
 $c_{L_2}$). The variable graph agrees with each DP on 33--67\% and reacts to a change of \emph{which} meters a meter resembles, not of
 its level. The elbow gives 1--4 change points, BIC 4--12: daily curves are not i.i.d.\ within a regime, so BIC over-segments.
 
-\paragraph{Network, time-dependent structure: meters.} For rebuilding held-out days of each node from its neighbours, $\ell_2$ is best (GoiEner 0.618, BDG2
+\paragraph{Network, time-dependent structure: meters.} The relations drift (D3). For rebuilding held-out days of each node from its neighbours, $\ell_2$ is best (GoiEner 0.618, BDG2
 0.422), $\ell_1$ within 0.6\%, one static graph 6--20\% worse. At that $\gamma$, $\ell_1$ does not segment, but its change score peaks at
 Holy Week, August and 1 November (shops), mid-May, early September and the winter break (campuses): calendar events never
 given to the model (Appendix~\ref{app:cp}).
@@ -188,7 +190,7 @@ With one graph per weekday (BDG2), the graph changes every day without the prior
 starts and ends of terms, spring break and August, but the graphs are denser (19 edges/node instead of 6).
 
 \paragraph{Network, time-dependent structure: body-worn sensors.} With one graph per 2 s (2993 windows, 471 posture switches), the graph alone predicts the
-posture in 77\% of the windows (most frequent: 36\%; motion energy: 76\%): the structure changes with the activity. The fused $\ell_1$
+posture in 77\% of the windows (most frequent: 36\%; motion energy: 76\%): the structure changes with the activity (D2, D3). The fused $\ell_1$
 change score detects the switches best (AUC 0.685 on three recordings, $\gamma$ chosen on two; independent windows 0.671, $\ell_2$
 0.668), on par with the change of motion energy (0.676): a switch changes who moves together and how much.
 
@@ -212,13 +214,13 @@ DP, $c_{L_2}$ + smoothness & changes relative to the neighbours & regime changes
 \subsection{Single-component anomalies in multivariate time series}
 
 \paragraph{Injected anomalies} (one meter on one day: spike, level, flattened day, clock shift, night load, copied day; 4\% of
-test meter-days). The
-neighbour residual ranks best (AUC 0.68 / 0.79 vs 0.53--0.70 for the per-meter scores, Table~\ref{tab:anom} in the appendix); dropping the neighbours' spread of~\eqref{eq:score} raises the AP from 0.083 to
-0.101 and from 0.160 to 0.219. The matrix profile catches spikes, the graph level changes, clock
+test meter-days; BDG2 interpolated cells neither injected nor scored, D1). The
+neighbour residual ranks best (AUC 0.68 / 0.78 vs 0.53--0.70 for the per-meter scores, Table~\ref{tab:anom} in the appendix); dropping the neighbours' spread of~\eqref{eq:score} raises the AP from 0.083 to
+0.101 and from 0.155 to 0.210. The matrix profile catches spikes, the graph level changes, clock
 shifts and copied days. Group events are not targets, and the graph scores stay quiet on them.
 \paragraph{Hourly anomalies: can the graph replace a multivariate AR?} Five types injected into one meter, and group events
 (Appendix~\ref{app:anom}). Average precision, GoiEner / BDG2 (random 0.012): (A) multivariate AR 0.045 / 0.058; (B) univariate AR +
-graph prediction 0.045 / 0.075 (univariate AR alone 0.040 / 0.050). B matches A on the shops, beats it on the campuses (level
+graph prediction 0.045 / 0.076 (univariate AR alone 0.040 / 0.050). B matches A on the shops, beats it on the campuses (level
 changes: recall 0.55 vs 0.29) and flags fewer meters during group events (6 / 10\% vs 13 / 27\%), with 24 AR coefficients and 6
 neighbours per meter instead of 400.
 
@@ -305,6 +307,13 @@ and a prior estimated from the data ($\gamma=0$).}
 
 \FloatBarrier
 \subsection{Preprocessing}\label{app:prep}
+\begin{figure}[!ht]
+\centering
+\includegraphics[width=\textwidth]{diagnosis.png}
+\caption{Diagnosis (notebook \texttt{diagnosis}). Left: median autocorrelation of the meters (cycles of 24 h and 168 h). Middle: body-worn
+sensors, step cycle of 0.67 s. Right: RMS difference between the correlation matrices of consecutive 4-week blocks, on the load and
+on the residual of trend + daily and weekly profiles (D3).}
+\end{figure}
 On GoiEner (notebook 10), DTW is more robust than the Euclidean distance to clock offsets between meters (edge F 0.86--0.92 vs
 0.48 at $\pm1$~h) and less to white noise (0.85 vs 0.91). Used as a Gaussian Markov field prior on the residuals, the learnt
 graph restores missing or noisy readings 5--9\% better than the hour-of-week profile. Detrending removes the seasonal level
@@ -383,10 +392,10 @@ test recording, labelled posture and network change score (red: posture switches
 \cmidrule(lr){2-4}\cmidrule(l){5-7}
 score & AUC & AP & events & AUC & AP & events\\
 \midrule
-neighbour residual (graph) & \textbf{0.684} & 0.101 & \textbf{0.7\%} & \textbf{0.785} & 0.219 & 6.6\% \\
-row of $Z\circ\tilde W$ & 0.660 & 0.083 & 0.8\% & 0.756 & 0.160 & 8.6\% \\
-matrix profile, raw / z-norm & 0.623 / 0.527 & \textbf{0.117} / 0.068 & 5.7 / 6.8\% & 0.643 / 0.567 & \textbf{0.221} / 0.083 & 22.8 / \textbf{2.7}\% \\
-profile residual & 0.662 & 0.086 & 4.2\% & 0.698 & 0.108 & 17.8\% \\
+neighbour residual (graph) & \textbf{0.684} & 0.101 & \textbf{0.7\%} & \textbf{0.783} & 0.210 & 7.0\% \\
+row of $Z\circ\tilde W$ & 0.660 & 0.083 & 0.8\% & 0.753 & 0.155 & 8.6\% \\
+matrix profile, raw / z-norm & 0.623 / 0.527 & \textbf{0.117} / 0.068 & 5.7 / 6.8\% & 0.638 / 0.565 & \textbf{0.226} / 0.084 & 23.4 / \textbf{2.5}\% \\
+profile residual & 0.662 & 0.086 & 4.2\% & 0.691 & 0.107 & 18.4\% \\
 \bottomrule
 \end{tabular}
 \caption{Daily single-component anomalies, severity 2 (random AP 0.04). Events: share of meters flagged on group events at

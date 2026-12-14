@@ -18,6 +18,7 @@ paper's experiments, then change-point detection and single-component anomaly de
 
 | notebook | content | data | runtime |
 |---|---|---|---|
+| `diagnosis` | the three time-series datasets: missing values, group structure, drift of the relations, cycles and stationarity (BDG2 part after E. Azouaou) | GoiEner, BDG2, Opportunity | < 1 min |
 | `Optimizatioon_Algorithm_FW_BW_FW` | Algorithm 1 on toy graphs | toy | < 1 min |
 | `05` | section 6.1, Tables 2 and 4 | artificial | ≈ 17 min (16 cores) |
 | `06` | section 6.2, appendix C.1 | USPS, MNIST, COIL-20 | ≈ 35 min (Colab T4 GPU) |
@@ -37,6 +38,8 @@ paper's experiments, then change-point detection and single-component anomaly de
 * **BDG2**: 100 non-residential buildings from 5 sites, hourly electricity, 2017 (`bdg2/bdg2_2017_100_*.csv`). Built from
   [Building Data Genome 2](https://github.com/buds-lab/building-data-genome-project-2) by `src/real/build_bdg2_subset.py`;
   the raw files (175 MB) are not in git, their download URLs are in the script.
+  `bdg2/bdg2_2017_100_missing_mask.csv` (E. Azouaou): 1 for the 1,690 cells interpolated in the BDG2 source, excluded from the
+  anomaly injections and scores (notebooks 13, 18).
 * **Opportunity**: subject 1 of the OPPORTUNITY activity-recognition dataset (Roggen et al. 2010, UCI, CC BY 4.0), 5 recordings
   of daily activities; dynamic acceleration magnitude of 9 body-worn sensors at 15 Hz and the posture / activity labels
   (`opportunity/opportunity_s1_adl.npz`, 3 MB). Built by `src/real/build_opportunity_subset.py` from the raw `S1-ADL*.dat` files
@@ -50,7 +53,7 @@ except the raw BDG2 files, only needed to rebuild the subset.
 
 | report section | notebooks |
 |---|---|
-| data, preprocessing | `16` (cleaning, $Z$ raw vs cleaned, Euclidean vs DTW), `10` |
+| data, preprocessing | `diagnosis`, `16` (cleaning, $Z$ raw vs cleaned, Euclidean vs DTW), `10` |
 | change points (multivariate time series) | `17` (one component, constant graph), `15` (network, time-dependent structure) |
 | single-component anomalies (multivariate time series) | `13` (one meter, one day), `18` (one meter, a few hours), `16` section 4 |
 | appendix | `05`, `06` (article), `11` (priors, online updates), `12` (segment graphs), `14` (time-varying smoothness) |
