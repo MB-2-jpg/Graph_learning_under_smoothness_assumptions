@@ -1,0 +1,342 @@
+{
+  "results": [
+    {
+      "dataset": "MNIST",
+      "sample": "balanced_sample_18",
+      "algorithm": "knn",
+      "target_density": 2.0,
+      "parameter": 1.0,
+      "density": 1.59,
+      "numb_components": 41,
+      "numb_isolated_nodes": 0,
+      "miss_rate": 0.12857142857142856,
+      "unclassifiable_rate": 0.6111111111111112,
+      "status": "success"
+    },
+    {
+      "dataset": "MNIST",
+      "sample": "balanced_sample_18",
+      "algorithm": "knn",
+      "target_density": 4.0,
+      "parameter": 3.0,
+      "density": 4.41,
+      "numb_components": 1,
+      "numb_isolated_nodes": 0,
+      "miss_rate": 0.07777777777777778,
+      "unclassifiable_rate": 0.0,
+      "status": "success"
+    },
+    {
+      "dataset": "MNIST",
+      "sample": "balanced_sample_18",
+      "algorithm": "knn",
+      "target_density": 6.0,
+      "parameter": 4.0,
+      "density": 5.78,
+      "numb_components": 1,
+      "numb_isolated_nodes": 0,
+      "miss_rate": 0.13333333333333333,
+      "unclassifiable_rate": 0.0,
+      "status": "success"
+    },
+    {
+      "dataset": "MNIST",
+      "sample": "balanced_sample_18",
+      "algorithm": "knn",
+      "target_density": 8.0,
+      "parameter": 6.0,
+      "density": 8.42,
+      "numb_components": 1,
+      "numb_isolated_nodes": 0,
+      "miss_rate": 0.14444444444444443,
+      "unclassifiable_rate": 0.0,
+      "status": "success"
+    },
+    {
+      "dataset": "MNIST",
+      "sample": "balanced_sample_18",
+      "algorithm": "knn",
+      "target_density": 10.0,
+      "parameter": 7.0,
+      "density": 9.79,
+      "numb_components": 1,
+      "numb_isolated_nodes": 0,
+      "miss_rate": 0.13333333333333333,
+      "unclassifiable_rate": 0.0,
+      "status": "success"
+    },
+    {
+      "dataset": "MNIST",
+      "sample": "balanced_sample_18",
+      "algorithm": "knn",
+      "target_density": 12.0,
+      "parameter": 9.0,
+      "density": 12.48,
+      "numb_components": 1,
+      "numb_isolated_nodes": 0,
+      "miss_rate": 0.12777777777777777,
+      "unclassifiable_rate": 0.0,
+      "status": "success"
+    },
+    {
+      "dataset": "MNIST",
+      "sample": "balanced_sample_18",
+      "algorithm": "knn",
+      "target_density": 14.0,
+      "parameter": 10.0,
+      "density": 13.91,
+      "numb_components": 1,
+      "numb_isolated_nodes": 0,
+      "miss_rate": 0.12777777777777777,
+      "unclassifiable_rate": 0.0,
+      "status": "success"
+    },
+    {
+      "dataset": "MNIST",
+      "sample": "balanced_sample_18",
+      "algorithm": "knn",
+      "target_density": 16.0,
+      "status": "density_not_reached"
+    },
+    {
+      "dataset": "MNIST",
+      "sample": "balanced_sample_18",
+      "algorithm": "knn",
+      "target_density": 18.0,
+      "parameter": 13.0,
+      "density": 18.02,
+      "numb_components": 1,
+      "numb_isolated_nodes": 0,
+      "miss_rate": 0.13333333333333333,
+      "unclassifiable_rate": 0.0,
+      "status": "success"
+    }
+  ],
+  "grid_diagnostics": [
+    {
+      "parameter": 1.0,
+      "density": 1.59,
+      "iterations": 0,
+      "seconds": 0.00018580001778900623,
+      "warm_start": false,
+      "cold_retry": false,
+      "status": "success"
+    },
+    {
+      "parameter": 2.0,
+      "density": 3.02,
+      "iterations": 0,
+      "seconds": 0.0004100000951439142,
+      "warm_start": false,
+      "cold_retry": false,
+      "status": "success"
+    },
+    {
+      "parameter": 3.0,
+      "density": 4.41,
+      "iterations": 0,
+      "seconds": 0.00018360000103712082,
+      "warm_start": false,
+      "cold_retry": false,
+      "status": "success"
+    },
+    {
+      "parameter": 4.0,
+      "density": 5.78,
+      "iterations": 0,
+      "seconds": 0.0001829999964684248,
+      "warm_start": false,
+      "cold_retry": false,
+      "status": "success"
+    },
+    {
+      "parameter": 5.0,
+      "density": 7.11,
+      "iterations": 0,
+      "seconds": 0.00015440001152455807,
+      "warm_start": false,
+      "cold_retry": false,
+      "status": "success"
+    },
+    {
+      "parameter": 6.0,
+      "density": 8.42,
+      "iterations": 0,
+      "seconds": 0.00014579994603991508,
+      "warm_start": false,
+      "cold_retry": false,
+      "status": "success"
+    },
+    {
+      "parameter": 7.0,
+      "density": 9.79,
+      "iterations": 0,
+      "seconds": 0.0001447000540792942,
+      "warm_start": false,
+      "cold_retry": false,
+      "status": "success"
+    },
+    {
+      "parameter": 8.0,
+      "density": 11.07,
+      "iterations": 0,
+      "seconds": 0.00014060013927519321,
+      "warm_start": false,
+      "cold_retry": false,
+      "status": "success"
+    },
+    {
+      "parameter": 9.0,
+      "density": 12.48,
+      "iterations": 0,
+      "seconds": 0.00015139998868107796,
+      "warm_start": false,
+      "cold_retry": false,
+      "status": "success"
+    },
+    {
+      "parameter": 10.0,
+      "density": 13.91,
+      "iterations": 0,
+      "seconds": 0.00014690007083117962,
+      "warm_start": false,
+      "cold_retry": false,
+      "status": "success"
+    },
+    {
+      "parameter": 11.0,
+      "density": 15.25,
+      "iterations": 0,
+      "seconds": 0.00012979982420802116,
+      "warm_start": false,
+      "cold_retry": false,
+      "status": "success"
+    },
+    {
+      "parameter": 12.0,
+      "density": 16.63,
+      "iterations": 0,
+      "seconds": 0.00013800011947751045,
+      "warm_start": false,
+      "cold_retry": false,
+      "status": "success"
+    },
+    {
+      "parameter": 13.0,
+      "density": 18.02,
+      "iterations": 0,
+      "seconds": 0.00023319991305470467,
+      "warm_start": false,
+      "cold_retry": false,
+      "status": "success"
+    },
+    {
+      "parameter": 14.0,
+      "density": 19.4,
+      "iterations": 0,
+      "seconds": 0.0001360001042485237,
+      "warm_start": false,
+      "cold_retry": false,
+      "status": "success"
+    },
+    {
+      "parameter": 15.0,
+      "density": 20.76,
+      "iterations": 0,
+      "seconds": 0.0001596999354660511,
+      "warm_start": false,
+      "cold_retry": false,
+      "status": "success"
+    },
+    {
+      "parameter": 16.0,
+      "density": 22.07,
+      "iterations": 0,
+      "seconds": 0.00020110001787543297,
+      "warm_start": false,
+      "cold_retry": false,
+      "status": "success"
+    },
+    {
+      "parameter": 17.0,
+      "density": 23.46,
+      "iterations": 0,
+      "seconds": 0.00015510013327002525,
+      "warm_start": false,
+      "cold_retry": false,
+      "status": "success"
+    },
+    {
+      "parameter": 18.0,
+      "density": 24.85,
+      "iterations": 0,
+      "seconds": 0.00013979990035295486,
+      "warm_start": false,
+      "cold_retry": false,
+      "status": "success"
+    },
+    {
+      "parameter": 19.0,
+      "density": 26.23,
+      "iterations": 0,
+      "seconds": 0.00014479993842542171,
+      "warm_start": false,
+      "cold_retry": false,
+      "status": "success"
+    },
+    {
+      "parameter": 20.0,
+      "density": 27.63,
+      "iterations": 0,
+      "seconds": 0.00014130002819001675,
+      "warm_start": false,
+      "cold_retry": false,
+      "status": "success"
+    },
+    {
+      "parameter": 21.0,
+      "density": 29.04,
+      "iterations": 0,
+      "seconds": 0.0001556000206619501,
+      "warm_start": false,
+      "cold_retry": false,
+      "status": "success"
+    },
+    {
+      "parameter": 22.0,
+      "density": 30.44,
+      "iterations": 0,
+      "seconds": 0.00014370004646480083,
+      "warm_start": false,
+      "cold_retry": false,
+      "status": "success"
+    },
+    {
+      "parameter": 23.0,
+      "density": 31.85,
+      "iterations": 0,
+      "seconds": 0.00013700011186301708,
+      "warm_start": false,
+      "cold_retry": false,
+      "status": "success"
+    },
+    {
+      "parameter": 24.0,
+      "density": 33.21,
+      "iterations": 0,
+      "seconds": 0.00013409997336566448,
+      "warm_start": false,
+      "cold_retry": false,
+      "status": "success"
+    },
+    {
+      "parameter": 25.0,
+      "density": 34.63,
+      "iterations": 0,
+      "seconds": 0.0001325998455286026,
+      "warm_start": false,
+      "cold_retry": false,
+      "status": "success"
+    }
+  ]
+}

@@ -11,3 +11,13 @@ reports/*/*
 __pycache__/
 *.py[cod]
 .ipynb_checkpoints/
+
+# Large source dataset
+data/energy/data_raw/electricity_cleaned.txt
+
+# Generated image datasets
+data/real/*/data_interim/dataset_*/
+
+# Numba caches
+*.nbc
+*.nbi

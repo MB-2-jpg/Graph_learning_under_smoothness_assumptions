@@ -1,0 +1,287 @@
+[
+  {
+    "dataset": "MNIST",
+    "sample": "unbalanced_2_sample_39",
+    "algorithm": "knn",
+    "target_density": 2.0,
+    "parameter": 1.0,
+    "density": 1.6,
+    "numb_components": 40,
+    "numb_isolated_nodes": 0,
+    "miss_rate": 0.0,
+    "unclassifiable_rate": 0.6222222222222222,
+    "status": "success"
+  },
+  {
+    "dataset": "MNIST",
+    "sample": "unbalanced_2_sample_39",
+    "algorithm": "knn",
+    "target_density": 4.0,
+    "parameter": 3.0,
+    "density": 4.28,
+    "numb_components": 1,
+    "numb_isolated_nodes": 0,
+    "miss_rate": 0.1388888888888889,
+    "unclassifiable_rate": 0.0,
+    "status": "success"
+  },
+  {
+    "dataset": "MNIST",
+    "sample": "unbalanced_2_sample_39",
+    "algorithm": "knn",
+    "target_density": 6.0,
+    "parameter": 4.0,
+    "density": 5.69,
+    "numb_components": 1,
+    "numb_isolated_nodes": 0,
+    "miss_rate": 0.16666666666666666,
+    "unclassifiable_rate": 0.0,
+    "status": "success"
+  },
+  {
+    "dataset": "MNIST",
+    "sample": "unbalanced_2_sample_39",
+    "algorithm": "knn",
+    "target_density": 8.0,
+    "parameter": 6.0,
+    "density": 8.45,
+    "numb_components": 1,
+    "numb_isolated_nodes": 0,
+    "miss_rate": 0.18333333333333332,
+    "unclassifiable_rate": 0.0,
+    "status": "success"
+  },
+  {
+    "dataset": "MNIST",
+    "sample": "unbalanced_2_sample_39",
+    "algorithm": "knn",
+    "target_density": 10.0,
+    "parameter": 7.0,
+    "density": 9.95,
+    "numb_components": 1,
+    "numb_isolated_nodes": 0,
+    "miss_rate": 0.2,
+    "unclassifiable_rate": 0.0,
+    "status": "success"
+  },
+  {
+    "dataset": "MNIST",
+    "sample": "unbalanced_2_sample_39",
+    "algorithm": "knn",
+    "target_density": 12.0,
+    "status": "density_not_reached"
+  },
+  {
+    "dataset": "MNIST",
+    "sample": "unbalanced_2_sample_39",
+    "algorithm": "knn",
+    "target_density": 14.0,
+    "parameter": 10.0,
+    "density": 13.88,
+    "numb_components": 1,
+    "numb_isolated_nodes": 0,
+    "miss_rate": 0.2111111111111111,
+    "unclassifiable_rate": 0.0,
+    "status": "success"
+  },
+  {
+    "dataset": "MNIST",
+    "sample": "unbalanced_2_sample_39",
+    "algorithm": "knn",
+    "target_density": 16.0,
+    "status": "density_not_reached"
+  },
+  {
+    "dataset": "MNIST",
+    "sample": "unbalanced_2_sample_39",
+    "algorithm": "knn",
+    "target_density": 18.0,
+    "parameter": 13.0,
+    "density": 18.17,
+    "numb_components": 1,
+    "numb_isolated_nodes": 0,
+    "miss_rate": 0.2111111111111111,
+    "unclassifiable_rate": 0.0,
+    "status": "success"
+  },
+  {
+    "dataset": "MNIST",
+    "sample": "unbalanced_2_sample_39",
+    "algorithm": "kalofolias",
+    "target_density": 2.0,
+    "parameter": 1e-05,
+    "density": 2.06,
+    "numb_components": 34,
+    "numb_isolated_nodes": 0,
+    "miss_rate": 0.1523809523809524,
+    "unclassifiable_rate": 0.4166666666666667,
+    "status": "success"
+  },
+  {
+    "dataset": "MNIST",
+    "sample": "unbalanced_2_sample_39",
+    "algorithm": "kalofolias",
+    "target_density": 4.0,
+    "parameter": 0.014563484775012445,
+    "density": 3.95,
+    "numb_components": 1,
+    "numb_isolated_nodes": 0,
+    "miss_rate": 0.0,
+    "unclassifiable_rate": 0.0,
+    "status": "success"
+  },
+  {
+    "dataset": "MNIST",
+    "sample": "unbalanced_2_sample_39",
+    "algorithm": "kalofolias",
+    "target_density": 6.0,
+    "parameter": 0.037275937203149416,
+    "density": 5.89,
+    "numb_components": 1,
+    "numb_isolated_nodes": 0,
+    "miss_rate": 0.0,
+    "unclassifiable_rate": 0.0,
+    "status": "success"
+  },
+  {
+    "dataset": "MNIST",
+    "sample": "unbalanced_2_sample_39",
+    "algorithm": "kalofolias",
+    "target_density": 8.0,
+    "parameter": 0.07543120063354623,
+    "density": 8.4,
+    "numb_components": 1,
+    "numb_isolated_nodes": 0,
+    "miss_rate": 0.0,
+    "unclassifiable_rate": 0.0,
+    "status": "success"
+  },
+  {
+    "dataset": "MNIST",
+    "sample": "unbalanced_2_sample_39",
+    "algorithm": "kalofolias",
+    "target_density": 10.0,
+    "parameter": 0.09540954763499944,
+    "density": 9.77,
+    "numb_components": 1,
+    "numb_isolated_nodes": 0,
+    "miss_rate": 0.0,
+    "unclassifiable_rate": 0.0,
+    "status": "success"
+  },
+  {
+    "dataset": "MNIST",
+    "sample": "unbalanced_2_sample_39",
+    "algorithm": "kalofolias",
+    "target_density": 12.0,
+    "status": "density_not_reached"
+  },
+  {
+    "dataset": "MNIST",
+    "sample": "unbalanced_2_sample_39",
+    "algorithm": "kalofolias",
+    "target_density": 14.0,
+    "status": "density_not_reached"
+  },
+  {
+    "dataset": "MNIST",
+    "sample": "unbalanced_2_sample_39",
+    "algorithm": "kalofolias",
+    "target_density": 16.0,
+    "status": "density_not_reached"
+  },
+  {
+    "dataset": "MNIST",
+    "sample": "unbalanced_2_sample_39",
+    "algorithm": "kalofolias",
+    "target_density": 18.0,
+    "status": "density_not_reached"
+  },
+  {
+    "dataset": "MNIST",
+    "sample": "unbalanced_2_sample_39",
+    "algorithm": "dong",
+    "target_density": 2.0,
+    "parameter": 0.01151395399326447,
+    "density": 2.02,
+    "numb_components": 116,
+    "numb_isolated_nodes": 92,
+    "miss_rate": 0.01818181818181818,
+    "unclassifiable_rate": 0.6944444444444444,
+    "status": "success"
+  },
+  {
+    "dataset": "MNIST",
+    "sample": "unbalanced_2_sample_39",
+    "algorithm": "dong",
+    "target_density": 4.0,
+    "parameter": 0.03556480306223128,
+    "density": 3.73,
+    "numb_components": 23,
+    "numb_isolated_nodes": 17,
+    "miss_rate": 0.013157894736842105,
+    "unclassifiable_rate": 0.15555555555555556,
+    "status": "success"
+  },
+  {
+    "dataset": "MNIST",
+    "sample": "unbalanced_2_sample_39",
+    "algorithm": "dong",
+    "target_density": 6.0,
+    "parameter": 0.08286427728546843,
+    "density": 6.15,
+    "numb_components": 1,
+    "numb_isolated_nodes": 0,
+    "miss_rate": 0.005555555555555556,
+    "unclassifiable_rate": 0.0,
+    "status": "success"
+  },
+  {
+    "dataset": "MNIST",
+    "sample": "unbalanced_2_sample_39",
+    "algorithm": "dong",
+    "target_density": 8.0,
+    "status": "density_not_reached"
+  },
+  {
+    "dataset": "MNIST",
+    "sample": "unbalanced_2_sample_39",
+    "algorithm": "dong",
+    "target_density": 10.0,
+    "status": "density_not_reached"
+  },
+  {
+    "dataset": "MNIST",
+    "sample": "unbalanced_2_sample_39",
+    "algorithm": "dong",
+    "target_density": 12.0,
+    "status": "density_not_reached"
+  },
+  {
+    "dataset": "MNIST",
+    "sample": "unbalanced_2_sample_39",
+    "algorithm": "dong",
+    "target_density": 14.0,
+    "status": "density_not_reached"
+  },
+  {
+    "dataset": "MNIST",
+    "sample": "unbalanced_2_sample_39",
+    "algorithm": "dong",
+    "target_density": 16.0,
+    "parameter": 0.33932217718953295,
+    "density": 16.24,
+    "numb_components": 1,
+    "numb_isolated_nodes": 0,
+    "miss_rate": 0.10555555555555556,
+    "unclassifiable_rate": 0.0,
+    "status": "success"
+  },
+  {
+    "dataset": "MNIST",
+    "sample": "unbalanced_2_sample_39",
+    "algorithm": "dong",
+    "target_density": 18.0,
+    "status": "density_not_reached"
+  }
+]

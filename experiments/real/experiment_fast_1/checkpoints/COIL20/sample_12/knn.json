@@ -1,0 +1,371 @@
+{
+  "results": [
+    {
+      "dataset": "COIL20",
+      "sample": "sample_12",
+      "algorithm": "knn",
+      "target_density": 2.0,
+      "status": "density_not_reached"
+    },
+    {
+      "dataset": "COIL20",
+      "sample": "sample_12",
+      "algorithm": "knn",
+      "target_density": 4.0,
+      "parameter": 3.0,
+      "density": 3.8609865470852016,
+      "numb_components": 7,
+      "numb_isolated_nodes": 0,
+      "miss_rate": 0.07075393656449004,
+      "unclassifiable_rate": 0.0017937219730941706,
+      "clustering_error": 0.37385650224215256,
+      "status": "success"
+    },
+    {
+      "dataset": "COIL20",
+      "sample": "sample_12",
+      "algorithm": "knn",
+      "target_density": 6.0,
+      "parameter": 5.0,
+      "density": 6.457399103139013,
+      "numb_components": 4,
+      "numb_isolated_nodes": 0,
+      "miss_rate": 0.07246636771300448,
+      "unclassifiable_rate": 0.0,
+      "clustering_error": 0.4587443946188341,
+      "status": "success"
+    },
+    {
+      "dataset": "COIL20",
+      "sample": "sample_12",
+      "algorithm": "knn",
+      "target_density": 8.0,
+      "parameter": 6.0,
+      "density": 7.713004484304933,
+      "numb_components": 4,
+      "numb_isolated_nodes": 0,
+      "miss_rate": 0.07798206278026906,
+      "unclassifiable_rate": 0.0,
+      "clustering_error": 0.4570403587443945,
+      "status": "success"
+    },
+    {
+      "dataset": "COIL20",
+      "sample": "sample_12",
+      "algorithm": "knn",
+      "target_density": 10.0,
+      "parameter": 8.0,
+      "density": 10.32286995515695,
+      "numb_components": 3,
+      "numb_isolated_nodes": 0,
+      "miss_rate": 0.09300448430493274,
+      "unclassifiable_rate": 0.0,
+      "clustering_error": 0.44417040358744386,
+      "status": "success"
+    },
+    {
+      "dataset": "COIL20",
+      "sample": "sample_12",
+      "algorithm": "knn",
+      "target_density": 12.0,
+      "parameter": 9.0,
+      "density": 11.560538116591928,
+      "numb_components": 3,
+      "numb_isolated_nodes": 0,
+      "miss_rate": 0.09672645739910314,
+      "unclassifiable_rate": 0.0,
+      "clustering_error": 0.4590582959641255,
+      "status": "success"
+    },
+    {
+      "dataset": "COIL20",
+      "sample": "sample_12",
+      "algorithm": "knn",
+      "target_density": 14.0,
+      "parameter": 11.0,
+      "density": 14.058295964125561,
+      "numb_components": 2,
+      "numb_isolated_nodes": 0,
+      "miss_rate": 0.10982062780269061,
+      "unclassifiable_rate": 0.0,
+      "clustering_error": 0.4426008968609865,
+      "status": "success"
+    },
+    {
+      "dataset": "COIL20",
+      "sample": "sample_12",
+      "algorithm": "knn",
+      "target_density": 16.0,
+      "status": "density_not_reached"
+    },
+    {
+      "dataset": "COIL20",
+      "sample": "sample_12",
+      "algorithm": "knn",
+      "target_density": 18.0,
+      "parameter": 14.0,
+      "density": 17.91031390134529,
+      "numb_components": 2,
+      "numb_isolated_nodes": 0,
+      "miss_rate": 0.13044843049327354,
+      "unclassifiable_rate": 0.0,
+      "clustering_error": 0.4579596412556054,
+      "status": "success"
+    },
+    {
+      "dataset": "COIL20",
+      "sample": "sample_12",
+      "algorithm": "knn",
+      "target_density": 20.0,
+      "status": "density_not_reached"
+    },
+    {
+      "dataset": "COIL20",
+      "sample": "sample_12",
+      "algorithm": "knn",
+      "target_density": 22.0,
+      "parameter": 17.0,
+      "density": 21.82511210762332,
+      "numb_components": 2,
+      "numb_isolated_nodes": 0,
+      "miss_rate": 0.14582959641255608,
+      "unclassifiable_rate": 0.0,
+      "clustering_error": 0.44674887892376686,
+      "status": "success"
+    },
+    {
+      "dataset": "COIL20",
+      "sample": "sample_12",
+      "algorithm": "knn",
+      "target_density": 24.0,
+      "status": "density_not_reached"
+    }
+  ],
+  "grid_diagnostics": [
+    {
+      "parameter": 1.0,
+      "density": 1.4080717488789238,
+      "iterations": 0,
+      "seconds": 0.0018736000638455153,
+      "warm_start": false,
+      "cold_retry": false,
+      "status": "success"
+    },
+    {
+      "parameter": 2.0,
+      "density": 2.609865470852018,
+      "iterations": 0,
+      "seconds": 0.0017888001166284084,
+      "warm_start": false,
+      "cold_retry": false,
+      "status": "success"
+    },
+    {
+      "parameter": 3.0,
+      "density": 3.8609865470852016,
+      "iterations": 0,
+      "seconds": 0.002110099885612726,
+      "warm_start": false,
+      "cold_retry": false,
+      "status": "success"
+    },
+    {
+      "parameter": 4.0,
+      "density": 5.170403587443946,
+      "iterations": 0,
+      "seconds": 0.0014404000248759985,
+      "warm_start": false,
+      "cold_retry": false,
+      "status": "success"
+    },
+    {
+      "parameter": 5.0,
+      "density": 6.457399103139013,
+      "iterations": 0,
+      "seconds": 0.0019718001130968332,
+      "warm_start": false,
+      "cold_retry": false,
+      "status": "success"
+    },
+    {
+      "parameter": 6.0,
+      "density": 7.713004484304933,
+      "iterations": 0,
+      "seconds": 0.0021403999999165535,
+      "warm_start": false,
+      "cold_retry": false,
+      "status": "success"
+    },
+    {
+      "parameter": 7.0,
+      "density": 9.022421524663677,
+      "iterations": 0,
+      "seconds": 0.002953900024294853,
+      "warm_start": false,
+      "cold_retry": false,
+      "status": "success"
+    },
+    {
+      "parameter": 8.0,
+      "density": 10.32286995515695,
+      "iterations": 0,
+      "seconds": 0.0023843999952077866,
+      "warm_start": false,
+      "cold_retry": false,
+      "status": "success"
+    },
+    {
+      "parameter": 9.0,
+      "density": 11.560538116591928,
+      "iterations": 0,
+      "seconds": 0.0027741999365389347,
+      "warm_start": false,
+      "cold_retry": false,
+      "status": "success"
+    },
+    {
+      "parameter": 10.0,
+      "density": 12.825112107623319,
+      "iterations": 0,
+      "seconds": 0.002921799896284938,
+      "warm_start": false,
+      "cold_retry": false,
+      "status": "success"
+    },
+    {
+      "parameter": 11.0,
+      "density": 14.058295964125561,
+      "iterations": 0,
+      "seconds": 0.002473499858751893,
+      "warm_start": false,
+      "cold_retry": false,
+      "status": "success"
+    },
+    {
+      "parameter": 12.0,
+      "density": 15.291479820627803,
+      "iterations": 0,
+      "seconds": 0.0025498000904917717,
+      "warm_start": false,
+      "cold_retry": false,
+      "status": "success"
+    },
+    {
+      "parameter": 13.0,
+      "density": 16.605381165919283,
+      "iterations": 0,
+      "seconds": 0.0021007999312132597,
+      "warm_start": false,
+      "cold_retry": false,
+      "status": "success"
+    },
+    {
+      "parameter": 14.0,
+      "density": 17.91031390134529,
+      "iterations": 0,
+      "seconds": 0.0019124001264572144,
+      "warm_start": false,
+      "cold_retry": false,
+      "status": "success"
+    },
+    {
+      "parameter": 15.0,
+      "density": 19.192825112107624,
+      "iterations": 0,
+      "seconds": 0.002100900048390031,
+      "warm_start": false,
+      "cold_retry": false,
+      "status": "success"
+    },
+    {
+      "parameter": 16.0,
+      "density": 20.51121076233184,
+      "iterations": 0,
+      "seconds": 0.0016729000490158796,
+      "warm_start": false,
+      "cold_retry": false,
+      "status": "success"
+    },
+    {
+      "parameter": 17.0,
+      "density": 21.82511210762332,
+      "iterations": 0,
+      "seconds": 0.0028568999841809273,
+      "warm_start": false,
+      "cold_retry": false,
+      "status": "success"
+    },
+    {
+      "parameter": 18.0,
+      "density": 23.183856502242154,
+      "iterations": 0,
+      "seconds": 0.0016250999178737402,
+      "warm_start": false,
+      "cold_retry": false,
+      "status": "success"
+    },
+    {
+      "parameter": 19.0,
+      "density": 24.52017937219731,
+      "iterations": 0,
+      "seconds": 0.003286000108346343,
+      "warm_start": false,
+      "cold_retry": false,
+      "status": "success"
+    },
+    {
+      "parameter": 20.0,
+      "density": 25.856502242152466,
+      "iterations": 0,
+      "seconds": 0.002422400051727891,
+      "warm_start": false,
+      "cold_retry": false,
+      "status": "success"
+    },
+    {
+      "parameter": 21.0,
+      "density": 27.201793721973093,
+      "iterations": 0,
+      "seconds": 0.0026197999250143766,
+      "warm_start": false,
+      "cold_retry": false,
+      "status": "success"
+    },
+    {
+      "parameter": 22.0,
+      "density": 28.614349775784753,
+      "iterations": 0,
+      "seconds": 0.0018660998903214931,
+      "warm_start": false,
+      "cold_retry": false,
+      "status": "success"
+    },
+    {
+      "parameter": 23.0,
+      "density": 29.95964125560538,
+      "iterations": 0,
+      "seconds": 0.0032101001124829054,
+      "warm_start": false,
+      "cold_retry": false,
+      "status": "success"
+    },
+    {
+      "parameter": 24.0,
+      "density": 31.23766816143498,
+      "iterations": 0,
+      "seconds": 0.004984600003808737,
+      "warm_start": false,
+      "cold_retry": false,
+      "status": "success"
+    },
+    {
+      "parameter": 25.0,
+      "density": 32.56502242152467,
+      "iterations": 0,
+      "seconds": 0.004321499960497022,
+      "warm_start": false,
+      "cold_retry": false,
+      "status": "success"
+    }
+  ]
+}

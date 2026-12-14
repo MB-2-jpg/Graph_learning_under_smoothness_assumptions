@@ -4,8 +4,12 @@ import matplotlib.pyplot as plt
 from matplotlib.collections import LineCollection
 from numpy.typing import NDArray
 from pathlib import Path
-from src.real import control_errors as ce2
-import paths
+from typing import Optional, cast
+from scipy.sparse.csgraph import connected_components
+from scipy.optimize import linear_sum_assignment
+from scipy.sparse import csr_matrix
+from scipy.sparse.linalg import splu
+from sklearn.metrics.cluster import contingency_matrix
 
 from src.artificial import control_errors as ce
 
@@ -52,6 +56,18 @@ def compute_dist_vector(signals_matrix: NDArray[np.float64]) -> NDArray[np.float
     return dist_matrix[indices]
 
 
+def normalize_dist_vector(
+    dist_vector: NDArray[np.float64]
+) -> NDArray[np.float64]:
+
+    maximum = np.max(dist_vector)
+
+    if maximum <= 0:
+        raise ValueError("Invalid maximum distance")
+
+    return dist_vector / maximum
+
+
 def build_weights_matrix(weights_vector: NDArray[np.float64], numb_nodes: int) -> NDArray[np.float64]:
 
     weights_matrix = np.zeros((numb_nodes, numb_nodes), dtype=np.float64)
@@ -79,7 +95,7 @@ def gaussian_weights(signals_matrix: NDArray[np.float64], sigma: float) -> NDArr
     dist_vector = compute_dist_vector(signals_matrix)
     dist_matrix = build_weights_matrix(dist_vector, m)
 
-    weights_matrix = np.exp(-dist_matrix / 2*sigma**2)
+    weights_matrix = np.exp(-dist_matrix / (2 * sigma**2))
     np.fill_diagonal(weights_matrix, 0)
 
     return weights_matrix
@@ -160,7 +176,14 @@ def spectrum(
         laplacian(weights_matrix)
     )
 
-    ce.error_eigenvalues(eigenvalues, numerical_threshold)
+    spectral_threshold = max(
+        numerical_threshold,
+        np.finfo(np.float64).eps
+        * weights_matrix.shape[0]
+        * np.max(np.abs(eigenvalues))
+    )
+
+    ce.error_eigenvalues(eigenvalues, spectral_threshold)
 
     return np.clip(eigenvalues, 0.0, None), eigenvectors
 
@@ -183,82 +206,114 @@ def multiply_S_transpose(
     return vector[i] + vector[j]
 
 
-def _cached(dataset: str, builder) -> Tuple[NDArray[np.float64], NDArray[np.int64]]:
-    cache = paths.data_interim(dataset) / f"{dataset.lower()}.npz"
-    if cache.exists():
-        store = np.load(cache)
-        return store["X"].astype(np.float64), store["y"].astype(np.int64)
+def clustering_error(
+    labels: NDArray[np.int64],
+    predicted_labels: NDArray[np.int64]
+) -> float:
 
-    signals_matrix, labels = builder()
-    paths.ensure(cache.parent)
-    np.savez_compressed(cache, X=signals_matrix.astype(np.float32),
-                        y=labels.astype(np.int64))
-    return signals_matrix.astype(np.float64), labels.astype(np.int64)
+    matrix = cast(
+        NDArray[np.int64],
+        contingency_matrix(labels, predicted_labels, sparse=False)
+    )
 
+    rows, columns = linear_sum_assignment(
+        matrix, maximize=True
+    )
 
-def load_usps() -> Tuple[NDArray[np.float64], NDArray[np.int64]]:
-    def build():
-        from scipy.io import arff
-        raw = paths.data_raw("USPS") / "usps.arff"
-        ce.error_raw_file_missing(raw, "USPS", "Expected usps.arff (LibSVM ARFF).")
-        table, _ = arff.loadarff(raw)
-        full = np.array(table.tolist(), dtype=np.float64)
-        return full[:, 1:], (full[:, 0].astype(np.int64) % 10)
+    numb_correct = matrix[rows, columns].sum()
 
-    return _cached("USPS", build)
+    return float(1 - numb_correct / labels.size)
 
 
-def load_mnist() -> Tuple[NDArray[np.float64], NDArray[np.int64]]:
-    def build():
-        import pandas as pd
-        from PIL import Image
+def get_classifiable_nodes(
+    weights_matrix: NDArray[np.float64],
+    known_mask: NDArray[np.bool_]
+) -> NDArray[np.bool_]:
 
-        directory = paths.data_raw("MNIST")
-        parquets = sorted(directory.glob("*.parquet"))
-        if not parquets:
-            ce.error_raw_file_missing(directory / "train-00000-of-00001.parquet",
-                                      "MNIST", "Expected the HuggingFace parquet dump.")
-        frame = pd.concat([pd.read_parquet(p) for p in parquets], ignore_index=True)
-        images = np.stack([
-            np.asarray(Image.open(io.BytesIO(cell["bytes"])), dtype=np.uint8).ravel()
-            for cell in frame["image"]
-        ]).astype(np.float64)
-        return images, frame["label"].to_numpy().astype(np.int64)
+    _, components = connected_components(
+        weights_matrix > 0,
+        directed=False
+    )
 
-    return _cached("MNIST", build)
+    known_components = np.unique(
+        components[known_mask]
+    )
+
+    return np.isin(components, known_components)
 
 
-def load_coil20() -> Tuple[NDArray[np.float64], NDArray[np.int64]]:
-    def build():
-        raw = paths.data_raw("COIL20") / "coil20.npz"
-        ce.error_raw_file_missing(raw, "COIL20", "Expected coil20.npz with arrays X, y.")
-        store = np.load(raw, allow_pickle=True)
-        return (np.asarray(store["X"], dtype=np.float64),
-                np.asarray(store["y"]).astype(np.int64))
+def label_propagation(
+    weights_matrix: NDArray[np.float64],
+    labels: NDArray[np.int64],
+    known_mask: NDArray[np.bool_]
+) -> NDArray[np.int64]:
 
-    return _cached("COIL20", build)
+    classes = np.unique(labels)
+
+    classifiable_mask = get_classifiable_nodes(
+        weights_matrix, known_mask
+    )
+
+    known_indices = np.flatnonzero(known_mask)
+
+    unknown_indices = np.flatnonzero(
+        ~known_mask & classifiable_mask
+    )
+
+    predicted_labels = np.full(
+        labels.size, -1, dtype=np.int64
+    )
+
+    predicted_labels[known_indices] = labels[known_indices]
+
+    if unknown_indices.size == 0:
+        return predicted_labels
+
+    L = csr_matrix(laplacian(weights_matrix))
+
+    L_UU = L[unknown_indices][:, unknown_indices]
+    L_UK = L[unknown_indices][:, known_indices]
+
+    F_K = (
+        labels[known_indices, None] == classes[None, :]
+    ).astype(np.float64)
+
+    F_U = splu(L_UU.tocsc()).solve(-L_UK @ F_K)
+
+    predicted_labels[unknown_indices] = classes[
+        np.argmax(F_U, axis=1)
+    ]
+
+    return predicted_labels
 
 
-#: dataset name -> loader, in the order they appear in the paper
-LOADERS = {"USPS": load_usps, "MNIST": load_mnist, "COIL20": load_coil20}
+def label_propagation_error(
+    labels: NDArray[np.int64],
+    predicted_labels: NDArray[np.int64],
+    known_mask: NDArray[np.bool_]
+) -> tuple[float, float]:
 
+    unknown_mask = ~known_mask
 
-def load_dataset(dataset: str) -> Tuple[NDArray[np.float64], NDArray[np.int64]]:
-    ce2.error_dataset(dataset)
-    return LOADERS[dataset]()
+    classifiable_mask = unknown_mask & (predicted_labels != -1)
 
+    unclassifiable_mask = unknown_mask & (predicted_labels == -1)
 
-def subsample_classes(signals_matrix: NDArray[np.float64], labels: NDArray[np.int64],
-                      classes, sizes, law: np.random.Generator
-                      ) -> Tuple[NDArray[np.float64], NDArray[np.int64]]:
-    chosen_signals, chosen_labels = [], []
-    for class_label, size in zip(classes, sizes):
-        pool = np.flatnonzero(labels == class_label)
-        take = int(min(size, pool.size))
-        index = law.choice(pool, size=take, replace=False)
-        chosen_signals.append(signals_matrix[index])
-        chosen_labels.append(np.full(take, class_label, dtype=np.int64))
-    return np.vstack(chosen_signals), np.concatenate(chosen_labels)
+    miss_rate = (
+        float(np.mean(
+            predicted_labels[classifiable_mask]
+            != labels[classifiable_mask]
+        ))
+        if np.any(classifiable_mask)
+        else float("nan")
+    )
+
+    unclassifiable_rate = float(
+        np.count_nonzero(unclassifiable_mask)
+        / np.count_nonzero(unknown_mask)
+    )
+
+    return miss_rate, unclassifiable_rate
 
 
 def embed_2d(signals_matrix: NDArray[np.float64], seed: int = 0) -> NDArray[np.float64]:
@@ -284,8 +339,8 @@ def display_graph_scatter_interim(ax, weights_vector: NDArray[np.float64],
     if keep.any():
         segments = np.stack([coords[i[keep]], coords[j[keep]]], axis=1)
         widths = 1.6 * weights_vector[keep] / maximum
-        ax.add_collection(LineCollection(segments, colors="0.45", linewidths=widths,
-                                         alpha=edge_alpha, zorder=1))
+        ax.add_collection(LineCollection(list(segments), colors="0.45", linewidths=widths,
+                                 alpha=edge_alpha, zorder=1))
 
     scatter = ax.scatter(coords[:, 0], coords[:, 1], c=node_values, cmap=cmap,
                          s=node_size, vmin=vmin, vmax=vmax, zorder=2,
@@ -295,12 +350,5 @@ def display_graph_scatter_interim(ax, weights_vector: NDArray[np.float64],
     ax.set_aspect("equal")
     ax.autoscale_view()
     return scatter
-
-
-def save_figure(fig, file_name: str) -> Path:
-    output_directory = paths.ensure(paths.OUTPUTS_REEL)
-    destination = output_directory / f"{file_name}.png"
-    fig.savefig(destination, dpi=200, bbox_inches="tight")
-    return destination
 
 

@@ -1,0 +1,101 @@
+meter,site_id,primaryspaceusage,sub_primaryspaceusage,sqm,lat,lng,timezone
+Bear_assembly_Angel,Bear,Entertainment/public assembly,Entertainment/public assembly,22117.0,37.87190340000004,-122.26072860000008,US/Pacific
+Bear_assembly_Danial,Bear,Entertainment/public assembly,Entertainment/public assembly,7680.3,37.87190340000004,-122.26072860000008,US/Pacific
+Bear_assembly_Jose,Bear,Entertainment/public assembly,Entertainment/public assembly,3361.2,37.87190340000004,-122.26072860000008,US/Pacific
+Bear_education_Bob,Bear,Education,Education,28360.3,37.87190340000004,-122.26072860000008,US/Pacific
+Bear_education_Chad,Bear,Education,Education,39101.5,37.87190340000004,-122.26072860000008,US/Pacific
+Bear_education_Chun,Bear,Education,Education,4292.5,37.87190340000004,-122.26072860000008,US/Pacific
+Bear_education_Iris,Bear,Education,Education,5456.5,37.87190340000004,-122.26072860000008,US/Pacific
+Bear_education_Leonel,Bear,Education,Education,6988.9,37.87190340000004,-122.26072860000008,US/Pacific
+Bear_education_Lila,Bear,Education,Education,11483.9,37.87190340000004,-122.26072860000008,US/Pacific
+Bear_education_Maryjane,Bear,Education,Education,7998.1,37.87190340000004,-122.26072860000008,US/Pacific
+Bear_education_Nanette,Bear,Education,Education,6150.5,37.87190340000004,-122.26072860000008,US/Pacific
+Bear_education_Oscar,Bear,Education,Education,2186.3,37.87190340000004,-122.26072860000008,US/Pacific
+Bear_education_Paola,Bear,Education,Education,12802.6,37.87190340000004,-122.26072860000008,US/Pacific
+Bear_education_Pattie,Bear,Education,Education,8032.9,37.87190340000004,-122.26072860000008,US/Pacific
+Bear_education_Tara,Bear,Education,Education,733.9,37.87190340000004,-122.26072860000008,US/Pacific
+Bear_lodging_Dannie,Bear,Lodging/residential,Lodging/residential,2137.9,37.87190340000004,-122.26072860000008,US/Pacific
+Bear_public_Jocelyn,Bear,Public services,Public services,6382.5,37.87190340000004,-122.26072860000008,US/Pacific
+Bear_public_Rayna,Bear,Public services,Public services,15469.7,37.87190340000004,-122.26072860000008,US/Pacific
+Bear_public_Valorie,Bear,Public services,Public services,17598.2,37.87190340000004,-122.26072860000008,US/Pacific
+Bear_science_Eleanor,Bear,Technology/science,Technology/science,3081.3,37.87190340000004,-122.26072860000008,US/Pacific
+Fox_assembly_Adrianne,Fox,Entertainment/public assembly,Sports Stadium,21391.8,33.42442530000004,-111.9281403999998,US/Mountain
+Fox_assembly_Boyce,Fox,Entertainment/public assembly,Fitness Center,15520.9,33.42442530000004,-111.9281403999998,US/Mountain
+Fox_assembly_Johnnie,Fox,Entertainment/public assembly,Fitness Center,23668.5,33.42442530000004,-111.9281403999998,US/Mountain
+Fox_education_Eddy,Fox,Education,College Classroom,13015.0,33.42442530000004,-111.9281403999998,US/Mountain
+Fox_education_Kendrick,Fox,Education,Auditorium,1052.5,33.42442530000004,-111.9281403999998,US/Mountain
+Fox_education_Kris,Fox,Education,Student Union,2837.5,33.42442530000004,-111.9281403999998,US/Mountain
+Fox_education_Leona,Fox,Education,College Classroom,26286.5,33.42442530000004,-111.9281403999998,US/Mountain
+Fox_education_Leota,Fox,Education,College Laboratory,12311.3,33.42442530000004,-111.9281403999998,US/Mountain
+Fox_education_Miguelina,Fox,Education,College Classroom,7831.7,33.42442530000004,-111.9281403999998,US/Mountain
+Fox_education_Otilia,Fox,Education,College Laboratory,30403.1,33.42442530000004,-111.9281403999998,US/Mountain
+Fox_education_Virginia,Fox,Education,College Classroom,1186.7,33.42442530000004,-111.9281403999998,US/Mountain
+Fox_education_Willis,Fox,Education,College Laboratory,24265.1,33.42442530000004,-111.9281403999998,US/Mountain
+Fox_education_Yolande,Fox,Education,College Laboratory,16681.6,33.42442530000004,-111.9281403999998,US/Mountain
+Fox_lodging_Morris,Fox,Lodging/residential,Dormitory,3051.0,33.42442530000004,-111.9281403999998,US/Mountain
+Fox_lodging_Wallace,Fox,Lodging/residential,Dormitory,5885.2,33.42442530000004,-111.9281403999998,US/Mountain
+Fox_office_Demetrius,Fox,Office,Office,14463.3,33.42442530000004,-111.9281403999998,US/Mountain
+Fox_office_Sheila,Fox,Office,Office,901.4,33.42442530000004,-111.9281403999998,US/Mountain
+Fox_public_Denny,Fox,Public services,Police Station,4058.1,33.42442530000004,-111.9281403999998,US/Mountain
+Fox_public_Martin,Fox,Public services,Library,32129.3,33.42442530000004,-111.9281403999998,US/Mountain
+Fox_warehouse_Pearl,Fox,Warehouse/storage,Warehouse,1199.2,33.42442530000004,-111.9281403999998,US/Mountain
+Hog_education_Beth,Hog,Education,College Laboratory,13254.7,44.97878184783975,-93.2553976421019,US/Central
+Hog_education_Donnie,Hog,Education,Auditorium,6837.4,44.97878184783975,-93.2553976421019,US/Central
+Hog_health_Hisako,Hog,Healthcare,Hospital,11295.6,44.97878184783975,-93.2553976421019,US/Central
+Hog_industrial_Jeremy,Hog,Manufacturing/industrial,Greenhouse,1216.2,44.97878184783975,-93.2553976421019,US/Central
+Hog_industrial_Quentin,Hog,Manufacturing/industrial,Manufacturing Facility,7559.7,44.97878184783975,-93.2553976421019,US/Central
+Hog_lodging_Francisco,Hog,Lodging/residential,Dormitory,14592.3,44.97878184783975,-93.2553976421019,US/Central
+Hog_lodging_Hal,Hog,Lodging/residential,Dormitory,14241.9,44.97878184783975,-93.2553976421019,US/Central
+Hog_office_Alisha,Hog,Office,Office,3103.1,44.97878184783975,-93.2553976421019,US/Central
+Hog_office_Clemencia,Hog,Office,Office,5453.7,44.97878184783975,-93.2553976421019,US/Central
+Hog_office_Cordelia,Hog,Office,Office,4420.1,44.97878184783975,-93.2553976421019,US/Central
+Hog_office_Denita,Hog,Office,Office,8824.7,44.97878184783975,-93.2553976421019,US/Central
+Hog_office_Emmanuel,Hog,Office,Office,1899.3,44.97878184783975,-93.2553976421019,US/Central
+Hog_office_Lanell,Hog,Office,Office,14209.1,44.97878184783975,-93.2553976421019,US/Central
+Hog_office_Man,Hog,Office,Office,8099.9,44.97878184783975,-93.2553976421019,US/Central
+Hog_office_Marlena,Hog,Office,Office,12239.5,44.97878184783975,-93.2553976421019,US/Central
+Hog_office_Miriam,Hog,Office,Office,1418.5,44.97878184783975,-93.2553976421019,US/Central
+Hog_office_Myles,Hog,Office,Office,7412.0,44.97878184783975,-93.2553976421019,US/Central
+Hog_office_Valda,Hog,Office,Office,5255.4,44.97878184783975,-93.2553976421019,US/Central
+Hog_public_Gerard,Hog,Public services,Library,7725.3,44.97878184783975,-93.2553976421019,US/Central
+Hog_services_Adrianna,Hog,Services,Maintenance Repair Shop,4696.4,44.97878184783975,-93.2553976421019,US/Central
+Rat_assembly_Frieda,Rat,Entertainment/public assembly,Other - Recreation,3413.6,38.9035039800032,-77.0053494170663,US/Eastern
+Rat_assembly_Kristy,Rat,Entertainment/public assembly,Other - Recreation,1082.4,38.9035039800032,-77.0053494170663,US/Eastern
+Rat_education_Cecil,Rat,Education,K-12 School,5681.1,38.9035039800032,-77.0053494170663,US/Eastern
+Rat_education_Dana,Rat,Education,K-12 School,6577.5,38.9035039800032,-77.0053494170663,US/Eastern
+Rat_education_Deanna,Rat,Education,K-12 School,6215.2,38.9035039800032,-77.0053494170663,US/Eastern
+Rat_education_Jesse,Rat,Education,K-12 School,3839.6,38.9035039800032,-77.0053494170663,US/Eastern
+Rat_education_Renee,Rat,Education,K-12 School,3445.1,38.9035039800032,-77.0053494170663,US/Eastern
+Rat_office_Annis,Rat,Office,Office,594.6,38.9035039800032,-77.0053494170663,US/Eastern
+Rat_office_Jeannie,Rat,Office,Office,1495.6,38.9035039800032,-77.0053494170663,US/Eastern
+Rat_office_Ronald,Rat,Office,Office,802.4,38.9035039800032,-77.0053494170663,US/Eastern
+Rat_public_Becky,Rat,Public services,Fire Station,911.9,38.9035039800032,-77.0053494170663,US/Eastern
+Rat_public_Damon,Rat,Public services,Fire Station,1228.5,38.9035039800032,-77.0053494170663,US/Eastern
+Rat_public_Isabel,Rat,Public services,Library,1540.0,38.9035039800032,-77.0053494170663,US/Eastern
+Rat_public_Nelson,Rat,Public services,Library,1486.4,38.9035039800032,-77.0053494170663,US/Eastern
+Rat_public_Ramona,Rat,Public services,Fire Station,1348.9,38.9035039800032,-77.0053494170663,US/Eastern
+Rat_public_Sade,Rat,Public services,Fire Station,2006.7,38.9035039800032,-77.0053494170663,US/Eastern
+Rat_public_Tammara,Rat,Public services,Library,457.5,38.9035039800032,-77.0053494170663,US/Eastern
+Rat_public_Tommy,Rat,Public services,Police Station,857.1,38.9035039800032,-77.0053494170663,US/Eastern
+Rat_warehouse_Breanna,Rat,Warehouse/storage,Non-Refrigerated Warehouse,4795.8,38.9035039800032,-77.0053494170663,US/Eastern
+Rat_warehouse_Shari,Rat,Warehouse/storage,Non-Refrigerated Warehouse,2537.9,38.9035039800032,-77.0053494170663,US/Eastern
+Robin_education_Billi,Robin,Education,College Laboratory,3560.0,51.51878965384613,-0.1345562307692307,Europe/London
+Robin_education_Jasper,Robin,Education,College Laboratory,3462.0,51.51878965384613,-0.1345562307692307,Europe/London
+Robin_education_Julius,Robin,Education,College Laboratory,12850.0,51.51878965384613,-0.1345562307692307,Europe/London
+Robin_education_Kristopher,Robin,Education,College Laboratory,5686.0,51.51878965384613,-0.1345562307692307,Europe/London
+Robin_education_Lizbeth,Robin,Education,College Laboratory,2001.0,51.51878965384613,-0.1345562307692307,Europe/London
+Robin_education_Margarito,Robin,Education,College Laboratory,8468.0,51.51878965384613,-0.1345562307692307,Europe/London
+Robin_education_So,Robin,Education,College Laboratory,12051.0,51.51878965384613,-0.1345562307692307,Europe/London
+Robin_education_Takako,Robin,Education,College Laboratory,1561.0,51.51878965384613,-0.1345562307692307,Europe/London
+Robin_education_Terrance,Robin,Education,College Laboratory,7714.9,51.51878965384613,-0.1345562307692307,Europe/London
+Robin_education_Zenia,Robin,Education,College Laboratory,6337.0,51.51878965384613,-0.1345562307692307,Europe/London
+Robin_lodging_Celia,Robin,Lodging/residential,Dormitory,7721.0,51.51878965384613,-0.1345562307692307,Europe/London
+Robin_lodging_Dorthy,Robin,Lodging/residential,Dormitory,5842.9,51.51878965384613,-0.1345562307692307,Europe/London
+Robin_lodging_Elmer,Robin,Lodging/residential,Dormitory,9565.0,51.51878965384613,-0.1345562307692307,Europe/London
+Robin_lodging_Janie,Robin,Lodging/residential,Dormitory,6193.0,51.51878965384613,-0.1345562307692307,Europe/London
+Robin_lodging_Renea,Robin,Lodging/residential,Dormitory,9548.0,51.51878965384613,-0.1345562307692307,Europe/London
+Robin_office_Antonina,Robin,Office,Office,6099.7,51.51878965384613,-0.1345562307692307,Europe/London
+Robin_office_Maryann,Robin,Office,Office,3201.0,51.51878965384613,-0.1345562307692307,Europe/London
+Robin_office_Sammie,Robin,Office,Office,4802.0,51.51878965384613,-0.1345562307692307,Europe/London
+Robin_office_Serena,Robin,Office,Office,2833.1,51.51878965384613,-0.1345562307692307,Europe/London
+Robin_office_Zelma,Robin,Office,Office,7607.0,51.51878965384613,-0.1345562307692307,Europe/London

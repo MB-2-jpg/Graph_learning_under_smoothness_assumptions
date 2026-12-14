@@ -167,3 +167,37 @@ def algo_Dong_Al(
             return p
 
     raise RuntimeError("Dong algorithm did not converge")
+
+
+def algo_knn(
+    dist_vector: NDArray[np.float64],
+    numb_nodes: int,
+    k: int
+) -> NDArray[np.float64]:
+
+    if not 1 <= k < numb_nodes:
+        raise ValueError("Invalid number of neighbors")
+
+    dist_matrix = ic.build_weights_matrix(
+        dist_vector, numb_nodes
+    )
+
+    np.fill_diagonal(dist_matrix, np.inf)
+
+    neighbors = np.argsort(
+        dist_matrix, axis=1, kind="stable"
+    )[:, :k]
+
+    weights_matrix = np.zeros(
+        (numb_nodes, numb_nodes), dtype=np.float64
+    )
+
+    weights_matrix[
+        np.arange(numb_nodes)[:, None], neighbors
+    ] = 1.0
+
+    weights_matrix = np.maximum(
+        weights_matrix, weights_matrix.T
+    )
+
+    return ic.build_weights_vector(weights_matrix)

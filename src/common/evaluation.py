@@ -1,7 +1,11 @@
 import numpy as np
 from numpy.typing import NDArray
+from sklearn.cluster import KMeans
 
 from src.common import interim_calcul as ic
+from scipy.sparse.csgraph import connected_components
+from src.common import interim_calcul as ic
+
 
 
 def f_measure(
@@ -206,3 +210,190 @@ def average_metrics(results: list[dict]) -> dict[str, float]:
         for metric in metric_names
         if metric in results[0]
     }
+
+
+def graph_density(
+    weights_vector: NDArray[np.float64],
+    numb_nodes: int,
+    numerical_threshold: float
+) -> float:
+
+    numb_edges = np.count_nonzero(
+        weights_vector > numerical_threshold
+    )
+
+    return float(2 * numb_edges / numb_nodes)
+
+
+def graph_connectivity(
+    weights_vector: NDArray[np.float64],
+    numb_nodes: int,
+    numerical_threshold: float
+) -> tuple[int, int]:
+
+    weights_matrix = ic.build_weights_matrix(
+        weights_vector, numb_nodes
+    )
+
+    adjacency_matrix = weights_matrix > numerical_threshold
+
+    numb_components = connected_components(
+        adjacency_matrix,
+        directed=False,
+        return_labels=False
+    )
+
+    numb_isolated_nodes = np.count_nonzero(
+        adjacency_matrix.sum(axis=1) == 0
+    )
+
+    return int(numb_components), int(numb_isolated_nodes)
+
+
+def spectral_clustering_error(
+    weights_vector: NDArray[np.float64],
+    labels: NDArray[np.int64],
+    numerical_threshold: float,
+    law: np.random.Generator
+) -> float:
+
+    numb_nodes = labels.size
+    numb_classes = np.unique(labels).size
+
+    weights_matrix = ic.build_weights_matrix(
+        weights_vector, numb_nodes
+    )
+
+    weights_matrix[weights_matrix <= numerical_threshold] = 0.0
+
+    _, eigenvectors = ic.spectrum(
+        weights_matrix, numerical_threshold
+    )
+
+    embedding = eigenvectors[:, :numb_classes]
+
+    errors = []
+
+    for _ in range(100):
+
+        predicted_labels = KMeans(
+            n_clusters=numb_classes,
+            n_init=1,
+            random_state=int(law.integers(0, 2**31 - 1))
+        ).fit_predict(embedding)
+
+        errors.append(
+            ic.clustering_error(labels, predicted_labels)
+        )
+
+    return float(np.mean(errors))
+
+
+def generate_label_masks(
+    numb_nodes: int,
+    label_proportion: float,
+    numb_repetitions: int,
+    law: np.random.Generator
+) -> NDArray[np.bool_]:
+
+    numb_known = round(numb_nodes * label_proportion)
+
+    masks = np.zeros(
+        (numb_repetitions, numb_nodes),
+        dtype=bool
+    )
+
+    for i in range(numb_repetitions):
+
+        indices = law.choice(
+            numb_nodes,
+            size=numb_known,
+            replace=False
+        )
+
+        masks[i, indices] = True
+
+    return masks
+
+
+def average_label_propagation_error(
+    weights_vector: NDArray[np.float64],
+    labels: NDArray[np.int64],
+    masks: NDArray[np.bool_],
+    numerical_threshold: float
+) -> tuple[float, float]:
+
+    weights_matrix = ic.build_weights_matrix(
+        weights_vector, labels.size
+    )
+
+    weights_matrix[weights_matrix <= numerical_threshold] = 0.0
+
+    errors = []
+
+    for known_mask in masks:
+
+        predicted_labels = ic.label_propagation(
+            weights_matrix, labels, known_mask
+        )
+
+        errors.append(
+            ic.label_propagation_error(
+                labels, predicted_labels, known_mask
+            )
+        )
+
+    errors = np.asarray(errors, dtype=np.float64)
+
+    miss_rates = errors[:, 0]
+    unclassifiable_rates = errors[:, 1]
+
+    average_miss_rate = (
+        float(np.nanmean(miss_rates))
+        if np.any(np.isfinite(miss_rates))
+        else float("nan")
+    )
+
+    average_unclassifiable_rate = float(
+        np.mean(unclassifiable_rates)
+    )
+
+    return average_miss_rate, average_unclassifiable_rate
+
+
+def real_data_metrics(
+    weights_vector: NDArray[np.float64],
+    labels: NDArray[np.int64],
+    masks: NDArray[np.bool_],
+    numerical_threshold: float,
+    law: np.random.Generator,
+    compute_clustering: bool
+) -> dict:
+
+    density = graph_density(
+        weights_vector, labels.size, numerical_threshold
+    )
+
+    components, isolated_nodes = graph_connectivity(
+        weights_vector, labels.size, numerical_threshold
+    )
+
+    miss_rate, unclassifiable_rate = average_label_propagation_error(
+        weights_vector, labels, masks, numerical_threshold
+    )
+
+    metrics = {
+        "density": density,
+        "numb_components": components,
+        "numb_isolated_nodes": isolated_nodes,
+        "miss_rate": miss_rate,
+        "unclassifiable_rate": unclassifiable_rate
+    }
+
+    if compute_clustering:
+
+        metrics["clustering_error"] = spectral_clustering_error(
+            weights_vector, labels, numerical_threshold, law
+        )
+
+    return metrics
