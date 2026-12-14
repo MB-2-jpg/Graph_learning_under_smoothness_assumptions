@@ -27,7 +27,7 @@ paper's experiments, then change-point detection and single-component anomaly de
 | `13` | single-component anomalies (one meter against its graph neighbours): ‖Z∘W‖ vs matrix profile, anomalies injected into real meters | GoiEner, BDG2 | ≈ 7 min (16 cores) |
 | `14` | time-varying smoothness ($\beta_t$ prior), confidence-weighted distances | GoiEner, BDG2, METR-LA | ≈ 25 min (16 cores) |
 | `15` | change points of the network: piecewise-constant graphs (total variation in time), weekly, hourly and daily graphs | GoiEner, BDG2, METR-LA | ≈ 15 min (16 cores) |
-| `16` | cleaning every meter (outliers, missing samples, detrending, denoising); $Z$ raw vs cleaned, Euclidean vs DTW; outliers by AR, AR + graph smoothness, multivariate AR | GoiEner, BDG2 | ≈ 3 min (16 cores) |
+| `16` | cleaning every meter (outliers, missing samples, detrending, denoising); signal models (averaged periodogram, trend + harmonic seasonality, stationarity tests, SSA, median filter); meters as graph signals (smoothness per hour, graph Fourier low-pass); $Z$ across all versions, Euclidean vs DTW; outliers by AR, AR + graph smoothness, multivariate AR | GoiEner, BDG2 | ≈ 4 min (16 cores) |
 | `17` | change points of single meters: dynamic programming with an $\ell_2$ cost, with and without graph smoothness, vs the variable graph | GoiEner, BDG2 | ≈ 3 min (16 cores) |
 | `18` | single-component hourly anomalies: univariate AR + graph smoothness vs joint AR (VAR), Markov field $aI+bL$ vs free precision | GoiEner, BDG2 | ≈ 1 min |
 

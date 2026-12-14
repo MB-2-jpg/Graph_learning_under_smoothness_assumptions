@@ -133,15 +133,16 @@ with $\Theta=aI+bL$ (Markov field on the graph: its energy is the deviation plus
 
 \begin{figure}[!ht]
 \centering
-\includegraphics[width=0.8\textwidth]{data_overview.png}
+\includegraphics[width=0.72\textwidth]{data_overview.png}
 \caption{Three meters per dataset (load / mean): one week (left), daily means over the year (right).}
 \label{fig:data}
 \end{figure}
 
 \paragraph{Diagnosis (Fig.~\ref{fig:data}, Appendix~\ref{app:prep}).} The shops are heterogeneous (coefficient
 of variation 0.5--2.1, BDG2 0.16--0.59); the STL trend~\cite{cleveland1990} holds 7\% of the variance on GoiEner, 24\% on BDG2
-(season, academic calendar); the periodogram peaks at 1 week, 1 day, 12 h, above a noise floor (periods $<3$ h) 15~dB (GoiEner)
-and 21~dB (BDG2) down; at most 2.3\% of a meter's samples are in flat runs $\ge24$ h. Meters change regime during the year
+(season, academic calendar); the periodogram, averaged over Hann windows against leakage, peaks at 1 week, 1 day, 12 h above a
+noise floor (periods $<3$ h) 15~dB (GoiEner) and 21~dB (BDG2) down; at most 2.3\% of a meter's samples are in flat runs $\ge24$ h.
+The KPSS test rejects level stationarity for 84\% / 93\% of the raw meters, and for none once cleaned. Meters change regime during the year
 (S28 in November) and holidays move whole groups of meters: one static graph is only valid piecewise, hence change points.
 
 \paragraph{Cleaning before computing $Z$.} Outliers: AR(24) error on the residual, $|e|>6\hat\sigma_e$
@@ -150,6 +151,16 @@ zero-phase Butterworth low-pass, cut-off where each periodogram reaches twice th
 moves (Spearman 0.93 / 0.84), but 29\% / 42\% of the sparse graph's edges change, and the graph becomes more reproducible across
 halves of the year (edge F 0.68$\to$0.70, 0.71$\to$0.77). DTW gives the same $Z$ on BDG2 (Spearman 0.98, common clock) and a less
 reproducible graph on GoiEner (0.62 vs 0.70): the Euclidean distance is kept.
+
+\paragraph{Signal models and graph signals (Appendix~\ref{app:prep}).} A least-squares model, polynomial trend (degree $\le5$ by BIC)
+plus 21 harmonics of the week, explains 53\% / 70\% of the variance; its residual stays autocorrelated at 1 h and 24 h, hence AR
+models for the deviations. SSA (one-week window, leading components grouped by period into trend and seasonality) and a median
+filter on quantile outliers give almost the same $Z$ as the cleaning above (Spearman 0.97--0.99); quantile outliers are each
+meter's extremes, not its unpredictable hours (Jaccard 0.02--0.07 with the AR flags). As graph signals, the hourly residuals keep
+48\% / 68\% of their energy in the 20\% lowest graph frequencies (20\% for white noise): smooth on the learnt graph, less at some
+hours of every day and in some weeks. The residual of trend + seasonality, the co-movements beyond the calendar shape, gives a
+graph that recovers the BDG2 campuses (site ARI 0.70 vs 0.22): buildings of a campus share weather and events. A graph low-pass
+filter is circular: it imposes the graph to be learnt.
 
 % =====================================================================
 \section{Results}
@@ -167,7 +178,7 @@ starts and ends of terms, spring break and August, but the graphs are denser (19
 
 \begin{figure}[!ht]
 \centering
-\includegraphics[width=0.74\textwidth]{cp_dp_meters.png}
+\includegraphics[width=0.64\textwidth]{cp_dp_meters.png}
 \caption{Six change points per method, shop S78 (left) and BDG2 Hog\_services\_Adrianna (right), segments in alternating colours with their means. Rows:
 variable graph (grey: node change score), DP with graph smoothness ($\lambda=1$), DP with $c_{L_2}$ ($\lambda=0$). Dark ticks: holidays.}
 \label{fig:dp}
@@ -201,41 +212,21 @@ variable graph, node score & change of the meter's neighbours & relational chang
 
 \paragraph{Injected anomalies} (one meter on one day: spike, level, flattened day, clock shift, night load, copied day; 4\% of
 test meter-days). The
-neighbour residual ranks best (Table~\ref{tab:anom}); dropping the neighbours' spread of~\eqref{eq:score} raises the AP from 0.083 to
+neighbour residual ranks best (AUC 0.68 / 0.79 vs 0.53--0.70 for the per-meter scores, Table~\ref{tab:anom} in the appendix); dropping the neighbours' spread of~\eqref{eq:score} raises the AP from 0.083 to
 0.101 and from 0.160 to 0.219. It ties the raw matrix profile on AP, and they see different anomalies: the matrix profile catches
 spikes (recall 0.93 on BDG2 at 1\% false positives), the graph level changes, clock shifts (0.21 vs 0.02) and
 copied days. Events shared by all meters are group anomalies, not targets: the graph scores stay quiet on them, since a meter that
 moves with its neighbours is not anomalous.
-
-\begin{table}[!ht]
-\centering\footnotesize
-\begin{tabular}{@{}lcccccc@{}}
-\toprule
-& \multicolumn{3}{c}{GoiEner} & \multicolumn{3}{c}{BDG2}\\
-\cmidrule(lr){2-4}\cmidrule(l){5-7}
-score & AUC & AP & events & AUC & AP & events\\
-\midrule
-neighbour residual (graph) & \textbf{0.684} & 0.101 & \textbf{0.7\%} & \textbf{0.785} & 0.219 & 6.6\% \\
-row of $Z\circ\tilde W$ & 0.660 & 0.083 & 0.8\% & 0.756 & 0.160 & 8.6\% \\
-matrix profile, raw / z-norm & 0.623 / 0.527 & \textbf{0.117} / 0.068 & 5.7 / 6.8\% & 0.643 / 0.567 & \textbf{0.221} / 0.083 & 22.8 / \textbf{2.7}\% \\
-profile residual & 0.662 & 0.086 & 4.2\% & 0.698 & 0.108 & 17.8\% \\
-\bottomrule
-\end{tabular}
-\caption{Daily single-component anomalies, severity 2 (random AP 0.04). Events: share of meters flagged on group events at
-1\% false positives (lower is better).}
-\label{tab:anom}
-\end{table}
-
 \paragraph{Hourly anomalies: is graph smoothness enough?} Five types injected into one meter and group events
 (Appendix~\ref{app:anom}). Average precision, GoiEner / BDG2 (random 0.012): univariate AR 0.040 / 0.050; with the smoothness
 term 0.040 / 0.051 ($\lambda^\star=0$, 1); given the graph neighbours 0.042 / 0.057; given all meters 0.043 / 0.063; joint AR given all
 meters 0.050 / 0.079. The graph precision reaches only 23--24\% of the likelihood gain of the unconstrained one, and the smoothness
 term mostly lowers the alarms on group events (2--5\% flagged alone, 13--25\% for the univariate AR). Graph smoothness is not
 enough: it sees the agreement with a few neighbours at the same hour, not the cross-lags and the dependencies outside the graph
-that the joint AR uses. Stuck, shifted and copied hours stay hard for every hourly score (recall $\le0.10$).
+that the joint AR uses.
 
 \paragraph{Conclusion.} Smoothness holds piecewise in time: its breaks give calendar-aligned change points, and the graph is a
-reference for single-component anomalies, though not a full multivariate model. Limits: no ground truth on real data.
+reference for single-component anomalies, not a full multivariate model.
 
 % =====================================================================
 \begin{thebibliography}{99}\small
@@ -326,6 +317,19 @@ shared by the buildings of a campus: the cleaned graph agrees less with the site
 daily and weekly shape.
 \begin{figure}[!ht]
 \centering
+\includegraphics[width=\textwidth]{signal_models.png}
+\caption{Signal models of one meter per dataset. From left: median spectrum, raw and averaged over Hann windows (dB); polynomial
+trend + 21 weekly harmonics and SSA trend + seasonality over two weeks; the two trends over the year; autocorrelation and partial
+autocorrelation of the residual of trend + seasonality. Fixed harmonics miss the seasonal changes of the daily shape that SSA follows.}
+\end{figure}
+\begin{figure}[!ht]
+\centering
+\includegraphics[width=\textwidth]{graph_signal_hours.png}
+\caption{The meters as graph signals. Left: graph smoothness $r^\top Lr/\lVert r\rVert^2$ of each day; middle: by hour of the week; right:
+mean energy of the residuals per graph frequency, with the 20\% lowest frequencies.}
+\end{figure}
+\begin{figure}[!ht]
+\centering
 \includegraphics[width=\textwidth]{data_spectra.png}
 \includegraphics[width=\textwidth]{cleaning.png}
 \caption{Top: median periodogram and noise floor; the meters with the most stuck samples. Bottom: one meter per dataset,
@@ -367,6 +371,24 @@ daily load of each site with the change days.}
 
 \FloatBarrier
 \subsection{Anomalies and outliers}\label{app:anom}
+\begin{table}[!ht]
+\centering\footnotesize
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+& \multicolumn{3}{c}{GoiEner} & \multicolumn{3}{c}{BDG2}\\
+\cmidrule(lr){2-4}\cmidrule(l){5-7}
+score & AUC & AP & events & AUC & AP & events\\
+\midrule
+neighbour residual (graph) & \textbf{0.684} & 0.101 & \textbf{0.7\%} & \textbf{0.785} & 0.219 & 6.6\% \\
+row of $Z\circ\tilde W$ & 0.660 & 0.083 & 0.8\% & 0.756 & 0.160 & 8.6\% \\
+matrix profile, raw / z-norm & 0.623 / 0.527 & \textbf{0.117} / 0.068 & 5.7 / 6.8\% & 0.643 / 0.567 & \textbf{0.221} / 0.083 & 22.8 / \textbf{2.7}\% \\
+profile residual & 0.662 & 0.086 & 4.2\% & 0.698 & 0.108 & 17.8\% \\
+\bottomrule
+\end{tabular}
+\caption{Daily single-component anomalies, severity 2 (random AP 0.04). Events: share of meters flagged on group events at
+1\% false positives (lower is better).}
+\label{tab:anom}
+\end{table}
 Hourly injections (notebook 18): 100 per type in the test weeks, one meter each, $\sigma_i$ the std of its residual: spike $+4\sigma_i$
 (1 h), level $+2.5\sigma_i$ (4 h), stuck at its first value (6 h), its own load 3 h earlier (8 h), the same hours one week earlier
 (8 h); 12 group events where all meters get $+2.5\sigma_i$ for 4 h. Mean of three injections, $\lambda$ chosen on a fourth

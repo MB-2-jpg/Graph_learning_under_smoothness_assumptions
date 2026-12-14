@@ -177,6 +177,22 @@ Diagnostic : les commerces sont très hétérogènes (coefficient de variation d
 Nettoyage avant de calculer Z : valeurs aberrantes par AR, compteurs bloqués, tendance STL, puis filtre de Butterworth. Cela change 29 à 42 \% des arêtes et rend le graphe plus reproductible (F de 0,71 à 0,77 sur BDG2). (~50 s)}
 
 % ---------------------------------------------------------------
+\begin{frame}{Preprocessing: signal models and graph signals}
+  \vspace{-0.3em}
+  \[
+    x(t)=\underbrace{p_d(t)}_{\text{trend}}+\underbrace{\textstyle\sum_{k\le21}a_k\cos\frac{2\pi kt}{168}+b_k\sin\frac{2\pi kt}{168}}_{\text{seasonality}}+r(t),
+    \qquad
+    \frac{r(t)^\top L\,r(t)}{\lVert r(t)\rVert^2},\qquad \hat r=U^\top r
+  \]
+  \centering
+  \includegraphics[width=0.86\textwidth]{graph_signal_hours.png}
+\end{frame}
+\note{Avant de calculer Z, chaque compteur est analysé et nettoyé. Le spectre est estimé par un périodogramme moyenné sur des fenêtres de Hann, plus stable et avec moins de fuite spectrale ; on y lit le plancher de bruit. Les tests de stationnarité (Dickey–Fuller augmenté et KPSS) montrent que 84 et 93 \% des compteurs bruts ne sont pas stationnaires en niveau, aucun après nettoyage.
+Un modèle tendance plus saisonnalité, ajusté par moindres carrés (tendance polynomiale et 21 harmoniques de la semaine), explique 53 et 70 \% de la variance ; son résidu reste autocorrélé à 1 h et 24 h, d'où les modèles AR pour les écarts. La SSA, avec une fenêtre d'une semaine, et un filtre médian sur les valeurs extrêmes donnent presque le même Z que notre nettoyage (Spearman 0,97 à 0,99).
+Sur la figure, les compteurs vus comme des signaux sur le graphe appris : la lissité de chaque heure, qui varie selon les jours et suit le cycle de la journée, et le spectre du graphe : 48 et 68 \% de l'énergie dans les 20 \% de plus basses fréquences, contre 20 \% pour un bruit blanc. L'hypothèse de lissité tient donc, mais pas uniformément dans le temps.
+Résultat marquant : le graphe appris sur le résidu de tendance plus saisonnalité retrouve les campus de BDG2 (ARI 0,70 contre 0,22) : au-delà de la forme journalière, les bâtiments d'un campus partagent la météo et les événements. Un filtre passe-bas sur le graphe, lui, est circulaire. (~1 min)}
+
+% ---------------------------------------------------------------
 \section{Multivariate time series: change points and single-component anomalies}
 \outlinepart{4}
 \begin{frame}{Change points of the network: a prior on the variation of $W$}
